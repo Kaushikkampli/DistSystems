@@ -25,7 +25,7 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 			}
 		case "list_self":
 			if selfNode != nil {
-				fmt.Printf("Self Node: %+v\n", *selfNode)
+				fmt.Printf("Self Node: %+v, heartBeat: %d\n", *selfNode, heartBeat)
 			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
@@ -39,17 +39,14 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 					continue
 				}
 				if member.IP != selfNode.IP || member.Port != selfNode.Port {
-					err := sendGossipMessage(member)
-					if err != nil {
-						fmt.Printf("Error sending gossip message to %s:%s - %v", member.IP, member.Port, err)
-					}
+					go sendGossipMessage(member)
 				}
 			}
 		case "leave":
 			if selfNode != nil {
 				localNodeState = NodeLeaving
 				fmt.Printf("Received leave message from %s:%s\n", selfNode.IP, selfNode.Port)
-				syncLeaveMemberFromMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Left})
+				syncLeaveMemberFromMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Left, TTL: time.Now().Add(3 * time.Second)})
 			}
 
 		case "exit":
@@ -100,8 +97,9 @@ func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, UDPPort *
 		return err
 	}
 
-	syncAddMemberToMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat})
-	syncAddMemberToMembershipMap(resp)
+	heartBeat = 0
+	syncAddOrUpdateMemberInMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat})
+	syncAddOrUpdateMemberInMembershipMap(resp)
 
 	fmt.Println("Sent JOIN message to introducer")
 	return nil

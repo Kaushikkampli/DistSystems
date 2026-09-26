@@ -64,7 +64,7 @@ func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 				Port:    req.Port,
 				Version: req.Version,
 			},
-			HeartBeat: heartBeat,
+			HeartBeat: 0,
 			Status:    Alive,
 		}
 		// Update existing member's heartbeat and version
