@@ -24,12 +24,26 @@ func startCLIServer(introducerIP *string, currentIP *string, gossipUDPPort *stri
 				fmt.Printf("Member: %+v\n", member)
 			}
 		case "list_self":
-			fmt.Printf("Current self: %+v\n", selfNode)
+			if selfNode != nil {
+				fmt.Printf("Self Node: %+v\n", *selfNode)
+			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
 			err := sendJoinReqToIntroducer(introducerAddr, currentIP, gossipUDPPort)
 			if err != nil {
 				fmt.Printf("Error sending join request to introducer - %v", err)
+			}
+		case "gossip":
+			for _, member := range MembershipMap {
+				if selfNode == nil {
+					continue
+				}
+				if member.IP != selfNode.IP || member.Port != selfNode.Port {
+					err := sendGossipMessage(member, MembershipMap)
+					if err != nil {
+						fmt.Printf("Error sending gossip message to %s:%s - %v", member.IP, member.Port, err)
+					}
+				}
 			}
 		case "exit":
 			fmt.Println("Exiting CLI server...")
@@ -54,28 +68,33 @@ func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, gossipUDP
 	}
 	defer conn.Close()
 
-	selfNode = Node{
+	selfNode = &Node{
 		IP:      *currentIP,
 		Port:    *gossipUDPPort,
 		Version: time.Now().Unix(),
 	}
 
-	encoder := json.NewEncoder(conn)
-	joinMessage := MessageRequest{
+	joinMessage := IntroducerMessageRequest{
 		MessageType: "JOIN",
-		Node:        selfNode,
+		Node:        *selfNode,
 	}
 
-	err = encoder.Encode(joinMessage)
+	err = json.NewEncoder(conn).Encode(joinMessage)
 	if err != nil {
 		fmt.Printf("Error sending join message - %v", err)
 		return err
 	}
 
-	MembershipMap[fmt.Sprintf("%s:%s:%v", selfNode.IP, selfNode.Port, selfNode.Version)] = Member{
-		Node:      selfNode,
-		HeartBeat: 0,
+	var resp Member
+	err = json.NewDecoder(conn).Decode(&resp)
+	if err != nil {
+		fmt.Printf("Error receiving response from introducer - %v", err)
+		return err
 	}
+
+	syncAddMemberToMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat})
+	syncAddMemberToMembershipMap(resp)
+
 	fmt.Println("Sent JOIN message to introducer")
 	return nil
 }

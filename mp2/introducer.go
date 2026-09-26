@@ -4,16 +4,36 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"os"
 )
 
-func handleConnection(conn net.Conn) error {
+func initIntroducerServer(cliTCPPort *string) {
+	listener, err := net.Listen("tcp", ":"+*cliTCPPort)
+	if err != nil {
+		fmt.Printf("Error starting listener on port %s - %v", *cliTCPPort, err)
+		os.Exit(1)
+	}
+	fmt.Printf("Listening on port %s\n", *cliTCPPort)
+
+	defer listener.Close()
+
+	for {
+		conn, err := listener.Accept()
+		if err != nil {
+			fmt.Printf("Error accepting connection - %v", err)
+			continue
+		}
+
+		go handleTCPConnection(conn)
+	}
+}
+
+func handleTCPConnection(conn net.Conn) error {
 	defer conn.Close()
 
-	decoder := json.NewDecoder(conn)
-
-	var req MessageRequest
+	var req IntroducerMessageRequest
 	for {
-		err := decoder.Decode(&req)
+		err := json.NewDecoder(conn).Decode(&req)
 		if err != nil {
 			if err.Error() == "EOF" {
 				fmt.Println("Connection closed by client")
@@ -25,7 +45,7 @@ func handleConnection(conn net.Conn) error {
 
 		fmt.Printf("Received data: %+v\n", req)
 
-		err = processMessage(req)
+		err = processMessage(conn, req)
 		if err != nil {
 			fmt.Printf("Error processing message - %v", err)
 			return err
@@ -33,36 +53,36 @@ func handleConnection(conn net.Conn) error {
 	}
 }
 
-func processMessage(req MessageRequest) error {
+func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 	switch req.MessageType {
 	case "JOIN":
 		// Handle join message
 		fmt.Printf("Node %s:%s joined the network\n", req.IP, req.Port)
-		key := fmt.Sprintf("%s:%s:%v", req.IP, req.Port, req.Version)
-
-		member, exists := MembershipMap[key]
-		if exists {
-			// Update existing member's heartbeat and version
-			member.HeartBeat++
-			member.Version = req.Version
-			MembershipMap[key] = member
-		} else {
-			// Add new member to the membership map
-			MembershipMap[key] = Member{
-				Node: Node{
-					IP:      req.IP,
-					Port:    req.Port,
-					Version: req.Version,
-				},
-				HeartBeat: 0,
-			}
+		member := Member{
+			Node: Node{
+				IP:      req.IP,
+				Port:    req.Port,
+				Version: req.Version,
+			},
+			HeartBeat: heartBeat,
+			Status:    Alive,
 		}
+		// Update existing member's heartbeat and version
+		syncAddOrUpdateMemberInMembershipMap(member)
+
+		json.NewEncoder(conn).Encode(selfNode)
 		fmt.Printf("Current membership list: %+v\n", MembershipMap)
 	case "LEAVE":
 		// Handle leave message
 		fmt.Printf("Node %s:%s left the network\n", req.IP, req.Port)
-		key := fmt.Sprintf("%s:%s:%v", req.IP, req.Port, req.Version)
-		delete(MembershipMap, key)
+		key := getMembershipKey(Member{
+			Node: Node{
+				IP:      req.IP,
+				Port:    req.Port,
+				Version: req.Version,
+			},
+		})
+		syncDeleteMemberFromMembershipMap(key)
 		fmt.Printf("Current membership list: %+v\n", MembershipMap)
 	}
 
