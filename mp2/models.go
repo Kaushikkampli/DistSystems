@@ -1,6 +1,9 @@
 package main
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"sync"
+)
 
 type Node struct {
 	IP      string `json:"ip"`
@@ -17,10 +20,20 @@ var MembershipMap = make(map[string]Member)
 
 const (
 	IntroducerPort string = "8080"
-	GossipUDPPort  string = "5000"
+	UDPPort        string = "5000"
 )
 
 var selfNode *Node
+
+type nodeState string
+
+const (
+	NodeJoined  nodeState = "joined"
+	NodeLeaving nodeState = "leaving"
+	NodeLeft    nodeState = "left"
+)
+
+var localNodeState nodeState = NodeLeft
 
 type status string
 
@@ -39,3 +52,8 @@ type UDPMessageRequest struct {
 	MessageType string          `json:"messagetype"`
 	Payload     json.RawMessage `json:"payload"`
 }
+
+var heartbeatStop = make(chan struct{})
+var gossipStop = make(chan struct{})
+
+var selfNodeMu sync.Mutex

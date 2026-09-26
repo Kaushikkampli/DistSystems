@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func startCLIServer(introducerIP *string, currentIP *string, gossipUDPPort *string) {
+func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 	// Implementation for starting the CLI server
 	scanner := bufio.NewScanner(os.Stdin)
 	fmt.Print("\n> ")
@@ -29,22 +29,29 @@ func startCLIServer(introducerIP *string, currentIP *string, gossipUDPPort *stri
 			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
-			err := sendJoinReqToIntroducer(introducerAddr, currentIP, gossipUDPPort)
+			err := sendJoinReqToIntroducer(introducerAddr, currentIP, UDPPort)
 			if err != nil {
 				fmt.Printf("Error sending join request to introducer - %v", err)
 			}
 		case "gossip":
-			for _, member := range MembershipMap {
+			for _, member := range syncRetriveMembers() {
 				if selfNode == nil {
 					continue
 				}
 				if member.IP != selfNode.IP || member.Port != selfNode.Port {
-					err := sendGossipMessage(member, MembershipMap)
+					err := sendGossipMessage(member)
 					if err != nil {
 						fmt.Printf("Error sending gossip message to %s:%s - %v", member.IP, member.Port, err)
 					}
 				}
 			}
+		case "leave":
+			if selfNode != nil {
+				localNodeState = NodeLeaving
+				fmt.Printf("Received leave message from %s:%s\n", selfNode.IP, selfNode.Port)
+				syncLeaveMemberFromMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Left})
+			}
+
 		case "exit":
 			fmt.Println("Exiting CLI server...")
 			return
@@ -60,7 +67,7 @@ func startCLIServer(introducerIP *string, currentIP *string, gossipUDPPort *stri
 	}
 }
 
-func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, gossipUDPPort *string) error {
+func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, UDPPort *string) error {
 	conn, err := net.Dial("tcp", introducerAddr)
 	if err != nil {
 		fmt.Printf("Error connecting to introducer - %v", err)
@@ -70,9 +77,10 @@ func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, gossipUDP
 
 	selfNode = &Node{
 		IP:      *currentIP,
-		Port:    *gossipUDPPort,
+		Port:    *UDPPort,
 		Version: time.Now().Unix(),
 	}
+	localNodeState = NodeJoined
 
 	joinMessage := IntroducerMessageRequest{
 		MessageType: "JOIN",

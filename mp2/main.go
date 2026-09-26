@@ -9,29 +9,31 @@ import (
 func main() {
 
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
-	gossipUDPPort := flag.String("gossip-udp-port", GossipUDPPort, "gossip UDP port")
+	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
 	introducerIP := flag.String("introducer-ip", "localhost", "introducer IP address")
 
 	flag.Parse()
 
-	fmt.Printf("gossip UDP port: %s\n", *gossipUDPPort)
+	fmt.Printf("gossip UDP port: %s\n", *UDPPort)
 	fmt.Printf("introducer IP: %s\n", *introducerIP)
 	fmt.Printf("client TCP port: %s\n", *cliTCPPort)
 
-	go initGossipServer(gossipUDPPort)
+	go initGossipServer(UDPPort)
 
 	currentIP := "127.0.0.1"
 	if *introducerIP == "localhost" {
 		selfNode = &Node{
 			IP:      currentIP,
-			Port:    *gossipUDPPort,
+			Port:    *UDPPort,
 			Version: time.Now().Unix(),
 		}
+		localNodeState = NodeJoined
 		syncAddMemberToMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Alive})
 		go initIntroducerServer(cliTCPPort)
 	}
 
-	go startGossipTicker()
-	go heartBeatTicker()
-	startCLIServer(introducerIP, &currentIP, gossipUDPPort)
+	go startGossipTicker(gossipStop)
+	go heartbeatTicker(heartbeatStop)
+	go cleanUpLeftMembers()
+	startCLIServer(introducerIP, &currentIP, UDPPort)
 }

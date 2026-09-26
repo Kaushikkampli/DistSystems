@@ -1,0 +1,111 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+)
+
+func initGossipServer(UDPPort *string) {
+	addr, err := net.ResolveUDPAddr("udp", ":"+*UDPPort)
+	if err != nil {
+		fmt.Printf("Error resolving UDP address - %v", err)
+		os.Exit(1)
+	}
+
+	conn, err := net.ListenUDP("udp", addr)
+	if err != nil {
+		fmt.Printf("Error starting UDP listener on port %s - %v", *UDPPort, err)
+		os.Exit(1)
+	}
+
+	go handleUDPMessages(conn)
+}
+
+func handleUDPMessages(conn *net.UDPConn) {
+	defer conn.Close()
+
+	buffer := make([]byte, 65535)
+
+	for {
+		n, _, err := conn.ReadFromUDP(buffer)
+		if err != nil {
+			fmt.Println("UDP read error:", err)
+			return
+		}
+
+		var udpMessage UDPMessageRequest
+		if err := json.Unmarshal(buffer[:n], &udpMessage); err != nil {
+			fmt.Println("JSON decode error:", err)
+			continue
+		}
+
+		processUDPMessage(udpMessage)
+	}
+}
+
+func processUDPMessage(udpMessage UDPMessageRequest) {
+	switch udpMessage.MessageType {
+	case "GOSSIP":
+		var membershipList []Member
+		if err := json.Unmarshal(udpMessage.Payload, &membershipList); err != nil {
+			fmt.Println("JSON decode error:", err)
+			return
+		}
+
+		//fmt.Printf("Received gossip message: %+v\n", membershipList)
+
+		for _, member := range membershipList {
+			if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+				continue
+			}
+			syncAddOrUpdateMemberInMembershipMap(member)
+		}
+	default:
+		fmt.Printf("Unknown UDP message type: %s\n", udpMessage.MessageType)
+	}
+}
+
+func sendGossipMessages() {
+	for _, member := range syncRetriveMembers() {
+		if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+			continue
+		}
+		err := sendGossipMessage(member)
+		if err != nil {
+			fmt.Printf("Error sending gossip message to %s:%s - %v", member.IP, member.Port, err)
+		}
+	}
+}
+
+func sendGossipMessage(member Member) error {
+	// Implementation for sending a gossip message to a specific member
+
+	membershipList := syncRetriveMembers()
+
+	payload, err := json.Marshal(membershipList)
+	if err != nil {
+		return err
+	}
+
+	udpMessage := UDPMessageRequest{
+		MessageType: "GOSSIP",
+		Payload:     payload,
+	}
+
+	data, err := json.Marshal(udpMessage)
+	if err != nil {
+		return err
+	}
+
+	// Send the gossip message to the member
+	conn, err := net.Dial("udp", net.JoinHostPort(member.IP, member.Port))
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	_, err = conn.Write(data)
+	return err
+}
