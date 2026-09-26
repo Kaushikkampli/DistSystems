@@ -7,9 +7,6 @@ import (
 )
 
 var membershipMu sync.Mutex
-var leftTombstones = make(map[string]time.Time)
-
-const leftRetention = 15 * time.Second
 
 func syncRetriveMembers() []Member {
 	membershipMu.Lock()
@@ -39,42 +36,21 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 	defer membershipMu.Unlock()
 
 	key := getMembershipKey(member)
-	now := time.Now()
-	if expiry, exists := leftTombstones[key]; exists && now.Before(expiry) && member.Status != Left {
-		return
-	}
-	if member.Status == Left {
-		if member.LeftUntil.IsZero() {
-			member.LeftUntil = now.Add(leftRetention)
-		}
-		leftTombstones[key] = member.LeftUntil
-	}
-
 	existingMember, exists := MembershipMap[key]
-	if !exists {
-		// Add new member to the membership map
-		MembershipMap[key] = member
-		return
-	}
-
-	if member.Status == Left {
-		existingMember.Status = Left
+	if exists {
+		// Update existing member's heartbeat and version
 		if member.HeartBeat > existingMember.HeartBeat {
 			existingMember.HeartBeat = member.HeartBeat
-		}
-		if member.LeftUntil.After(existingMember.LeftUntil) {
-			existingMember.LeftUntil = member.LeftUntil
+			existingMember.Status = member.Status
+			existingMember.TTL = member.TTL
 		}
 		MembershipMap[key] = existingMember
-		return
-	}
-
-	if existingMember.Status == Left {
-		return
-	}
-	if member.HeartBeat > existingMember.HeartBeat {
-		existingMember.HeartBeat = member.HeartBeat
-		MembershipMap[key] = existingMember
+	} else {
+		// Add new member to the membership map
+		if member.Status == Left && !member.TTL.IsZero() && time.Now().After(member.TTL) {
+			return
+		}
+		MembershipMap[key] = member
 	}
 }
 
@@ -92,21 +68,14 @@ func syncLeaveMemberFromMembershipMap(member Member) {
 	existingMember, exists := MembershipMap[key]
 	if exists {
 		existingMember.Status = Left
-		existingMember.LeftUntil = time.Now().Add(leftRetention)
-		leftTombstones[key] = existingMember.LeftUntil
+		existingMember.HeartBeat = member.HeartBeat
+		existingMember.TTL = member.TTL
 		MembershipMap[key] = existingMember
 	}
 }
 
-func syncCleanExpiredLeftMembers(now time.Time) {
+func resetMembershipMap() {
 	membershipMu.Lock()
 	defer membershipMu.Unlock()
-
-	for key, expiry := range leftTombstones {
-		if now.Before(expiry) {
-			continue
-		}
-		delete(leftTombstones, key)
-		delete(MembershipMap, key)
-	}
+	MembershipMap = make(map[string]Member)
 }

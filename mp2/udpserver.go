@@ -46,6 +46,10 @@ func handleUDPMessages(conn *net.UDPConn) {
 }
 
 func processUDPMessage(udpMessage UDPMessageRequest) {
+	if localNodeState == NodeLeaving || localNodeState == NodeLeft {
+		return
+	}
+
 	switch udpMessage.MessageType {
 	case "GOSSIP":
 		var membershipList []Member

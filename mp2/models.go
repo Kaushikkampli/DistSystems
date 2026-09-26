@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"sync"
+	"time"
 )
 
 type Node struct {
@@ -46,6 +47,7 @@ type Member struct {
 	Node
 	HeartBeat int
 	Status    status
+	TTL       time.Time
 }
 
 type UDPMessageRequest struct {

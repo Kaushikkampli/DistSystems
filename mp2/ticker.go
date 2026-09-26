@@ -34,11 +34,13 @@ func heartbeatTicker(stop chan struct{}) {
 			selfNodeMu.Lock()
 			if selfNode != nil && localNodeState == NodeJoined {
 				heartBeat++
-				syncAddOrUpdateMemberInMembershipMap(Member{
-					Node:      *selfNode,
-					HeartBeat: heartBeat,
-					Status:    Alive,
-				})
+				syncAddOrUpdateMemberInMembershipMap(
+					Member{
+						Node:      *selfNode,
+						HeartBeat: heartBeat,
+						Status:    Alive,
+					},
+				)
 			}
 			selfNodeMu.Unlock()
 		}
@@ -46,11 +48,22 @@ func heartbeatTicker(stop chan struct{}) {
 }
 
 func cleanUpLeftMembers() {
-	ticker := time.NewTicker(5 * time.Second)
+	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()
 
 	for {
 		<-ticker.C
-		syncCleanExpiredLeftMembers(time.Now())
+		for _, member := range syncRetriveMembers() {
+			if member.Status == Left && !member.TTL.IsZero() && time.Now().After(member.TTL) {
+				syncDeleteMemberFromMembershipMap(getMembershipKey(member))
+				selfNodeMu.Lock()
+				if selfNode != nil && member.IP == selfNode.IP && member.Port == selfNode.Port {
+					localNodeState = NodeLeft
+					heartBeat = 0
+					resetMembershipMap()
+				}
+				selfNodeMu.Unlock()
+			}
+		}
 	}
 }
