@@ -1,1 +1,55 @@
 2026/09/27 15:44:49.025970 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:53:05.043790 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:53:21.891712 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:54:31.132270 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:54:43.254091 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:54:49.058556 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:54:50.863232 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542490> joined the network
+2026/09/27 15:54:53.903415 [JOIN] Node <DESKTOP-IMQLMQ3, 5001, 1790542493> joined the network
+2026/09/27 15:55:06.038952 [LEAVE] Self node <DESKTOP-IMQLMQ3, 5002, 1790542490> left the network
+2026/09/27 15:55:35.119322 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542535> joined the network
+2026/09/27 15:55:54.416281 [FAILURE_DETECTED] Detected failure of <DESKTOP-IMQLMQ3, 5002, 1790542535>
+2026/09/27 15:56:47.964556 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:56:49.660597 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542609> joined the network
+2026/09/27 15:56:55.372989 [PROTOCOL] Switched to Gossip+S (Suspicion enabled)
+2026/09/27 15:56:55.373737 [PROTOCOL] Switched to suspect via broadcast
+2026/09/27 15:56:55.373995 [PROTOCOL] Switched to suspect via broadcast
+2026/09/27 15:57:37.219976 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5002, 1790542609>
+2026/09/27 15:57:40.625845 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542609>
+2026/09/27 15:57:40.713490 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542609>
+2026/09/27 15:57:47.264289 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:57:50.431294 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542670> joined the network
+2026/09/27 15:57:59.117244 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:58:00.355158 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5002, 1790542670>
+2026/09/27 15:58:00.447747 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5002, 1790542670>
+2026/09/27 15:58:01.343058 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542681> joined the network
+2026/09/27 15:58:01.356074 [REFUTATION] Refuting suspicion! Incarnation increased to 1
+2026/09/27 15:58:01.449071 [REFUTATION] Refuting suspicion! Incarnation increased to 2
+2026/09/27 15:58:02.370553 [REFUTATION] Refuting suspicion! Incarnation increased to 3
+2026/09/27 15:58:02.449216 [REFUTATION] Refuting suspicion! Incarnation increased to 4
+2026/09/27 15:58:03.355455 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542670>
+2026/09/27 15:58:03.447994 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542670>
+2026/09/27 15:58:03.448739 [REFUTATION] Refuting suspicion! Incarnation increased to 5
+2026/09/27 15:59:29.387940 Logging initialized to mp1-ref/machine.log
+2026/09/27 15:59:30.154699 [FAILURE_DETECTED] Detected failure of <DESKTOP-IMQLMQ3, 5001, 1790542493>
+2026/09/27 15:59:30.999676 [JOIN] Node <DESKTOP-IMQLMQ3, 5001, 1790542770> joined the network
+2026/09/27 15:59:47.843648 [FAILURE_DETECTED] Detected failure of <DESKTOP-IMQLMQ3, 5001, 1790542770>
+2026/09/27 15:59:48.042445 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5001, 1790542770>
+2026/09/27 15:59:51.048257 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5001, 1790542770>
+2026/09/27 16:00:28.852845 Logging initialized to mp1-ref/machine.log
+2026/09/27 16:00:35.882361 [PROTOCOL] Switched to Gossip+S (Suspicion enabled)
+2026/09/27 16:00:40.764369 [JOIN] Node <DESKTOP-IMQLMQ3, 5001, 1790542840> joined the network
+2026/09/27 16:00:42.903581 [PROTOCOL] Switched to Gossip+S (Suspicion enabled)
+2026/09/27 16:00:42.904482 [PROTOCOL] Switched to suspect via broadcast
+2026/09/27 16:00:42.904716 [PROTOCOL] Switched to suspect via broadcast
+2026/09/27 16:01:02.505599 Logging initialized to mp1-ref/machine.log
+2026/09/27 16:01:03.384227 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5002, 1790542681>
+2026/09/27 16:01:03.534923 [SUSPECT] Suspected node <DESKTOP-IMQLMQ3, 5002, 1790542681>
+2026/09/27 16:01:03.817545 [JOIN] Node <DESKTOP-IMQLMQ3, 5002, 1790542863> joined the network
+2026/09/27 16:01:04.414088 [REFUTATION] Refuting suspicion! Incarnation increased to 1
+2026/09/27 16:01:05.033289 [REFUTATION] Refuting suspicion! Incarnation increased to 2
+2026/09/27 16:01:05.385058 [REFUTATION] Refuting suspicion! Incarnation increased to 3
+2026/09/27 16:01:06.031798 [REFUTATION] Refuting suspicion! Incarnation increased to 4
+2026/09/27 16:01:06.380440 [REFUTATION] Refuting suspicion! Incarnation increased to 5
+2026/09/27 16:01:06.878062 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542681>
+2026/09/27 16:01:07.031445 [FAILURE_DETECTED] Suspicion timeout expired for <DESKTOP-IMQLMQ3, 5002, 1790542681>

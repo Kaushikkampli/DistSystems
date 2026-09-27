@@ -100,7 +100,7 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 				if selfNode == nil {
 					continue
 				}
-				if member.IP != selfNode.IP || member.Port != selfNode.Port {
+				if getMembershipKey(member) != getMembershipKey(Member{Node: *selfNode}) {
 					go sendGossipMessage(member)
 				}
 			}

@@ -8,7 +8,7 @@ import (
 const (
 	T_suspect = 2 * time.Second
 	T_fail    = 3 * time.Second
-	T_cleanup = 3 * time.Second
+	T_cleanup = 6 * time.Second
 )
 
 var heartBeat int = 0
@@ -65,7 +65,7 @@ func cleanUpLeftMembers() {
 			if (member.Status == Left || member.Status == Failed) && !member.TTL.IsZero() && time.Now().After(member.TTL) {
 				syncDeleteMemberFromMembershipMap(getMembershipKey(member))
 				selfNodeMu.Lock()
-				if selfNode != nil && member.IP == selfNode.IP && member.Port == selfNode.Port {
+				if selfNode != nil && getMembershipKey(member) == getMembershipKey(Member{Node: *selfNode}) {
 					localNodeState = NodeLeft
 					heartBeat = 0
 					resetMembershipMap()
@@ -90,7 +90,7 @@ func failureDetectionTicker(stop chan struct{}) {
 			}
 			for _, member := range syncRetriveMembers() {
 				selfNodeMu.Lock()
-				isSelf := selfNode != nil && member.IP == selfNode.IP && member.Port == selfNode.Port
+				isSelf := selfNode != nil && getMembershipKey(member) == getMembershipKey(Member{Node: *selfNode})
 				selfNodeMu.Unlock()
 				if isSelf {
 					continue

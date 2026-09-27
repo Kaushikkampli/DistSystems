@@ -70,7 +70,7 @@ func processUDPMessage(udpMessage UDPMessageRequest) {
 		//fmt.Printf("Received gossip message: %+v\n", membershipList)
 
 		for _, member := range membershipList {
-			if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+			if selfNode != nil && getMembershipKey(member) == getMembershipKey(Member{Node: *selfNode}) {
 				if member.Status == Suspect {
 					incrementSelfIncarnation()
 					log.Printf("[REFUTATION] Refuting suspicion! Incarnation increased to %d\n", getSelfIncarnation())
@@ -112,7 +112,7 @@ func broadcastUDPMessage(messageType string, payload any) {
 	}
 
 	for _, member := range syncRetriveMembers() {
-		if selfNode != nil && member.IP == selfNode.IP && member.Port == selfNode.Port {
+		if selfNode != nil && getMembershipKey(member) == getMembershipKey(Member{Node: *selfNode}) {
 			continue
 		}
 		if member.Status != Alive {
@@ -136,7 +136,7 @@ func sendGossipMessages() {
 			break
 		}
 		member := members[i]
-		if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+		if selfNode != nil && getMembershipKey(member) == getMembershipKey(Member{Node: *selfNode}) {
 			continue
 		}
 		if member.Status != Alive {
