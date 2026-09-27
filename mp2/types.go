@@ -17,7 +17,7 @@ type IntroducerMessageRequest struct {
 }
 
 const (
-	IntroducerPort string = "8080"
+	IntroducerPort string = "8000"
 	UDPPort        string = "5000"
 )
 

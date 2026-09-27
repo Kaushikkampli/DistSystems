@@ -7,7 +7,7 @@ import (
 
 const (
 	T_suspect = 2 * time.Second
-	T_fail    = 2 * time.Second
+	T_fail    = 3 * time.Second
 	T_cleanup = 3 * time.Second
 )
 
@@ -30,7 +30,7 @@ func startGossipTicker(stop chan struct{}) {
 }
 
 func heartbeatTicker(stop chan struct{}) {
-	ticker := time.NewTicker(200 * time.Millisecond)
+	ticker := time.NewTicker(400 * time.Millisecond)
 	defer ticker.Stop()
 
 	for {

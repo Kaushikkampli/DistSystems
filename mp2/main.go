@@ -6,6 +6,8 @@ import (
 	"io"
 	"log"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -26,7 +28,7 @@ func initLogger(hostname string) {
 		var cfg Config
 		if err := yaml.Unmarshal(data, &cfg); err == nil {
 			for _, node := range cfg.Nodes {
-				if node.Hostname == hostname {
+				if node.Hostname == hostname || strings.HasPrefix(node.Hostname, hostname) {
 					logFileName = node.Logfile
 					break
 				}
@@ -34,7 +36,11 @@ func initLogger(hostname string) {
 		}
 	}
 
-	file, err := os.OpenFile(logFileName, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	logDir := "mp1-ref"
+	_ = os.MkdirAll(logDir, 0755)
+	logPath := filepath.Join(logDir, logFileName)
+
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
 	if err != nil {
 		fmt.Printf("Error opening log file: %v\n", err)
 		os.Exit(1)
@@ -42,7 +48,7 @@ func initLogger(hostname string) {
 
 	log.SetOutput(io.MultiWriter(os.Stdout, file))
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
-	log.Printf("Logging initialized to %s\n", logFileName)
+	log.Printf("Logging initialized to %s\n", logPath)
 }
 
 func main() {

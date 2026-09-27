@@ -9,7 +9,7 @@ import (
 	"os"
 )
 
-const GossipFanout = 3
+const GossipFanout = 2
 
 func initGossipServer(UDPPort *string) {
 	addr, err := net.ResolveUDPAddr("udp", ":"+*UDPPort)
