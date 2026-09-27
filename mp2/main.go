@@ -3,14 +3,21 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 	"time"
 )
 
 func main() {
 
+	hostname, err := os.Hostname()
+	if err != nil {
+		fmt.Printf("Error getting hostname: %v\n", err)
+		os.Exit(1)
+	}
+
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
 	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
-	introducerIP := flag.String("introducer-ip", "localhost", "introducer IP address")
+	introducerIP := flag.String("introducer-ip", hostname, "introducer IP address")
 
 	flag.Parse()
 
@@ -20,10 +27,9 @@ func main() {
 
 	go initGossipServer(UDPPort)
 
-	currentIP := "127.0.0.1"
-	if *introducerIP == "localhost" {
+	if *introducerIP == hostname {
 		selfNode = &Node{
-			IP:      currentIP,
+			IP:      hostname,
 			Port:    *UDPPort,
 			Version: time.Now().Unix(),
 		}
@@ -36,5 +42,5 @@ func main() {
 	go heartbeatTicker(heartbeatStop)
 	go failureDetectionTicker(failureDetectionStop)
 	go cleanUpLeftMembers()
-	startCLIServer(introducerIP, &currentIP, UDPPort)
+	startCLIServer(introducerIP, &hostname, UDPPort)
 }

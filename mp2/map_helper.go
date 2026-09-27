@@ -48,7 +48,7 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 		MembershipMap[key] = existingMember
 	} else {
 		// Add new member to the membership map
-		if member.Status == Left && !member.TTL.IsZero() && time.Now().After(member.TTL) {
+		if (member.Status == Left || member.Status == Failed) && !member.TTL.IsZero() && time.Now().After(member.TTL) {
 			return
 		}
 		member.lastKnownHeartbeat = time.Now()
@@ -81,6 +81,7 @@ func resetMembershipMap() {
 	defer membershipMu.Unlock()
 	MembershipMap = make(map[string]Member)
 }
+
 func syncMarkMemberAsFailed(member Member) {
 	membershipMu.Lock()
 	defer membershipMu.Unlock()
