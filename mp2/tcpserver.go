@@ -56,6 +56,9 @@ func handleTCPConnection(conn net.Conn) error {
 func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 	switch req.MessageType {
 	case "JOIN":
+		if localNodeState == NodeLeaving || localNodeState == NodeLeft {
+			return nil
+		}
 		// Handle join message
 		fmt.Printf("Node %s:%s joined the network\n", req.IP, req.Port)
 		member := Member{

@@ -20,12 +20,18 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 		// Handle other CLI commands here
 		switch input {
 		case "list_mem":
-			for _, member := range MembershipMap {
-				fmt.Printf("Member: %+v\n", member)
+			for _, member := range syncRetriveMembers() {
+				if member.Status == Alive {
+					fmt.Printf("<%s, %s, %d>\n", member.IP, member.Port, member.Version)
+				}
+			}
+		case "list_mem_debug":
+			for _, member := range syncRetriveMembers() {
+				fmt.Printf("<%s, %s, %d> Heartbeat: %d, Status: %s\n", member.IP, member.Port, member.Version, member.HeartBeat, member.Status)
 			}
 		case "list_self":
 			if selfNode != nil {
-				fmt.Printf("Self Node: %+v, heartBeat: %d\n", *selfNode, heartBeat)
+				fmt.Printf("<%s, %s, %d>\n", selfNode.IP, selfNode.Port, selfNode.Version)
 			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
