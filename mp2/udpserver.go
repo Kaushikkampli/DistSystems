@@ -75,8 +75,51 @@ func processUDPMessage(udpMessage UDPMessageRequest) {
 			}
 			syncAddOrUpdateMemberInMembershipMap(member)
 		}
+	case "SWITCH":
+		var mode string
+		if err := json.Unmarshal(udpMessage.Payload, &mode); err == nil {
+			setSuspicion(mode == "suspect")
+			log.Printf("[PROTOCOL] Switched to %s via broadcast\n", mode)
+		}
+	case "SET_DROP_RATE":
+		var rate float64
+		if err := json.Unmarshal(udpMessage.Payload, &rate); err == nil {
+			setDropRate(rate)
+			log.Printf("[DROP_RATE] Set to %v via broadcast\n", rate)
+		}
 	default:
 		fmt.Printf("Unknown UDP message type: %s\n", udpMessage.MessageType)
+	}
+}
+
+func broadcastUDPMessage(messageType string, payload any) {
+	payloadBytes, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+
+	msg := UDPMessageRequest{
+		MessageType: messageType,
+		Payload:     payloadBytes,
+	}
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return
+	}
+
+	for _, member := range syncRetriveMembers() {
+		if selfNode != nil && member.IP == selfNode.IP && member.Port == selfNode.Port {
+			continue
+		}
+		if member.Status != Alive {
+			continue
+		}
+
+		conn, err := net.Dial("udp", net.JoinHostPort(member.IP, member.Port))
+		if err == nil {
+			conn.Write(data)
+			conn.Close()
+		}
 	}
 }
 

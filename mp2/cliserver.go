@@ -47,11 +47,14 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 				if err == nil && rate >= 0.0 && rate <= 1.0 {
 					setDropRate(rate)
 					fmt.Printf("Drop rate set to %v\n", rate)
+					if len(parts) > 2 && parts[2] == "all" {
+						go broadcastUDPMessage("SET_DROP_RATE", rate)
+					}
 				} else {
 					fmt.Println("Please provide a number between 0.0 and 1.0 (e.g. 0.1 for 10%)")
 				}
 			} else {
-				fmt.Println("Usage: set_drop_rate <0.0 - 1.0>")
+				fmt.Println("Usage: set_drop_rate <0.0 - 1.0> [all]")
 			}
 		case "display_protocol":
 			if isSuspicionEnabled() {
@@ -66,9 +69,11 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 				case "suspect":
 					setSuspicion(true)
 					log.Println("[PROTOCOL] Switched to Gossip+S (Suspicion enabled)")
+					go broadcastUDPMessage("SWITCH", "suspect")
 				case "nosuspect":
 					setSuspicion(false)
 					log.Println("[PROTOCOL] Switched to Gossip (Suspicion disabled)")
+					go broadcastUDPMessage("SWITCH", "nosuspect")
 				default:
 					fmt.Println("Usage: switch <suspect | nosuspect>")
 				}
