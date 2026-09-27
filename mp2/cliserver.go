@@ -62,13 +62,14 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 		case "switch":
 			if len(parts) > 1 {
 				mode := parts[1]
-				if mode == "suspect" {
+				switch mode {
+				case "suspect":
 					setSuspicion(true)
 					log.Println("[PROTOCOL] Switched to Gossip+S (Suspicion enabled)")
-				} else if mode == "nosuspect" {
+				case "nosuspect":
 					setSuspicion(false)
 					log.Println("[PROTOCOL] Switched to Gossip (Suspicion disabled)")
-				} else {
+				default:
 					fmt.Println("Usage: switch <suspect | nosuspect>")
 				}
 			} else {
