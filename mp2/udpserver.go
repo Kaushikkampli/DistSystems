@@ -3,9 +3,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math/rand"
 	"net"
 	"os"
 )
+
+const GossipFanout = 3
 
 func initGossipServer(UDPPort *string) {
 	addr, err := net.ResolveUDPAddr("udp", ":"+*UDPPort)
@@ -72,14 +75,25 @@ func processUDPMessage(udpMessage UDPMessageRequest) {
 }
 
 func sendGossipMessages() {
-	for _, member := range syncRetriveMembers() {
+	members := syncRetriveMembers()
+
+	sent := 0
+	for _, i := range rand.Perm(len(members)) {
+		if sent >= GossipFanout {
+			break
+		}
+		member := members[i]
 		if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+			continue
+		}
+		if member.Status != Alive {
 			continue
 		}
 		err := sendGossipMessage(member)
 		if err != nil {
-			fmt.Printf("Error sending gossip message to %s:%s - %v", member.IP, member.Port, err)
+			fmt.Printf("Error sending gossip to %s:%s - %v\n", member.IP, member.Port, err)
 		}
+		sent++
 	}
 }
 

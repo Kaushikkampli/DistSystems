@@ -39,15 +39,17 @@ var localNodeState nodeState = NodeLeft
 type status string
 
 const (
-	Alive status = "alive"
-	Left  status = "left"
+	Alive  status = "alive"
+	Failed status = "failed"
+	Left   status = "left"
 )
 
 type Member struct {
 	Node
-	HeartBeat int
-	Status    status
-	TTL       time.Time
+	HeartBeat          int
+	Status             status
+	lastKnownHeartbeat time.Time
+	TTL                time.Time
 }
 
 type UDPMessageRequest struct {
@@ -57,5 +59,6 @@ type UDPMessageRequest struct {
 
 var heartbeatStop = make(chan struct{})
 var gossipStop = make(chan struct{})
+var failureDetectionStop = make(chan struct{})
 
 var selfNodeMu sync.Mutex

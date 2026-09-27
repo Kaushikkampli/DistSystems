@@ -34,6 +34,7 @@ func main() {
 
 	go startGossipTicker(gossipStop)
 	go heartbeatTicker(heartbeatStop)
+	go failureDetectionTicker(failureDetectionStop)
 	go cleanUpLeftMembers()
 	startCLIServer(introducerIP, &currentIP, UDPPort)
 }
