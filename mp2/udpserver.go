@@ -71,6 +71,10 @@ func processUDPMessage(udpMessage UDPMessageRequest) {
 
 		for _, member := range membershipList {
 			if selfNode != nil && (member.IP == selfNode.IP && member.Port == selfNode.Port) {
+				if member.Status == Suspect {
+					incrementSelfIncarnation()
+					log.Printf("[REFUTATION] Refuting suspicion! Incarnation increased to %d\n", getSelfIncarnation())
+				}
 				continue
 			}
 			syncAddOrUpdateMemberInMembershipMap(member)

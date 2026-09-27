@@ -38,15 +38,21 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 	key := getMembershipKey(member)
 	existingMember, exists := MembershipMap[key]
 	if exists {
-		// 1. Routine heartbeat progression
-		if member.HeartBeat > existingMember.HeartBeat {
+		// 1. Higher incarnation always wins
+		if member.Incarnation > existingMember.Incarnation {
 			overRideMemberToFrom(&existingMember, member)
 			MembershipMap[key] = existingMember
-		} else if member.HeartBeat == existingMember.HeartBeat {
-			// 2. Allow FAILED or LEFT to override ALIVE at the same heartbeat count
-			if existingMember.Status == Alive && (member.Status == Failed || member.Status == Left) {
+		} else if member.Incarnation == existingMember.Incarnation {
+			// 2. Routine heartbeat progression
+			if member.HeartBeat > existingMember.HeartBeat {
 				overRideMemberToFrom(&existingMember, member)
 				MembershipMap[key] = existingMember
+			} else if member.HeartBeat == existingMember.HeartBeat {
+				// 3. Suspect, Failed, or Left overrides Alive at same heartbeat count
+				if existingMember.Status == Alive && (member.Status == Suspect || member.Status == Failed || member.Status == Left) {
+					overRideMemberToFrom(&existingMember, member)
+					MembershipMap[key] = existingMember
+				}
 			}
 		}
 	} else {
@@ -62,6 +68,7 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 func overRideMemberToFrom(existingMember *Member, member Member) {
 	existingMember.HeartBeat = member.HeartBeat
 	existingMember.Status = member.Status
+	existingMember.Incarnation = member.Incarnation
 	existingMember.TTL = member.TTL
 	existingMember.lastKnownHeartbeat = time.Now()
 }

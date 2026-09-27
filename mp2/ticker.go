@@ -43,9 +43,10 @@ func heartbeatTicker(stop chan struct{}) {
 				heartBeat++
 				syncAddOrUpdateMemberInMembershipMap(
 					Member{
-						Node:      *selfNode,
-						HeartBeat: heartBeat,
-						Status:    Alive,
+						Node:        *selfNode,
+						HeartBeat:   heartBeat,
+						Status:      Alive,
+						Incarnation: getSelfIncarnation(),
 					},
 				)
 			}
