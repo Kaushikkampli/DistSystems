@@ -7,18 +7,20 @@ if [ -z "$1" ] || [ "$1" -lt 1 ] || [ "$1" -gt 10 ]; then
 fi
 
 MAX_VM="$1"
-DEST="/home/kkampli2/DistSystems"
+DEST="/home/kkampli2/DistSystems/mp2"
 
 for i in $(seq 1 "$MAX_VM"); do
     HOST="fa26-cs425-88$(printf '%02d' "$i").cs.illinois.edu"
 
     echo "===== Deploying to $HOST ====="
 
-    ssh "kkampli2@$HOST" "rm -rf '$DEST' && mkdir -p '$DEST'"
+    ssh "kkampli2@$HOST" "
+        rm -f /home/kkampli2/DistSystems/mp2 &&
+        mkdir -p '$DEST'
+    "
 
     rsync -az --delete \
         --exclude='.git/' \
-        --exclude='mp2/mp2' \
         "$PWD/" "kkampli2@$HOST:$DEST/"
 
     if [ $? -eq 0 ]; then
