@@ -74,7 +74,12 @@ func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 		// Update existing member's heartbeat and version
 		syncAddOrUpdateMemberInMembershipMap(member)
 
-		json.NewEncoder(conn).Encode(selfNode)
+		json.NewEncoder(conn).Encode(Member{
+			Node:        *selfNode,
+			HeartBeat:   heartBeat,
+			Status:      Alive,
+			Incarnation: getSelfIncarnation(),
+		})
 		fmt.Printf("Current membership list: %+v\n", MembershipMap)
 	case "LEAVE":
 		// Handle leave message

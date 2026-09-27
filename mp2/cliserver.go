@@ -160,7 +160,7 @@ func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, UDPPort *
 	}
 
 	heartBeat = 0
-	syncAddOrUpdateMemberInMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat})
+	syncAddOrUpdateMemberInMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Alive, Incarnation: getSelfIncarnation()})
 	syncAddOrUpdateMemberInMembershipMap(resp)
 
 	fmt.Println("Sent JOIN message to introducer")
