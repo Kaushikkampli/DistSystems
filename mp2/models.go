@@ -39,15 +39,17 @@ var localNodeState nodeState = NodeLeft
 type status string
 
 const (
-	Alive  status = "alive"
-	Failed status = "failed"
-	Left   status = "left"
+	Alive   status = "alive"
+	Suspect status = "suspect"
+	Failed  status = "failed"
+	Left    status = "left"
 )
 
 type Member struct {
 	Node
 	HeartBeat          int
 	Status             status
+	Incarnation        int `json:"incarnation"`
 	lastKnownHeartbeat time.Time
 	TTL                time.Time
 }
@@ -96,3 +98,49 @@ func setSuspicion(enabled bool) {
 	defer suspicionEnabledMu.Unlock()
 	suspicionEnabled = enabled
 }
+
+var (
+	selfIncarnation   int = 0
+	selfIncarnationMu sync.Mutex
+)
+
+func getSelfIncarnation() int {
+	selfIncarnationMu.Lock()
+	defer selfIncarnationMu.Unlock()
+	return selfIncarnation
+}
+
+func incrementSelfIncarnation() int {
+	selfIncarnationMu.Lock()
+	defer selfIncarnationMu.Unlock()
+	selfIncarnation++
+	return selfIncarnation
+}
+
+type SuspectRecord struct {
+	Node Node
+	Time time.Time
+}
+
+var (
+	suspectHistory   []SuspectRecord
+	suspectHistoryMu sync.Mutex
+)
+
+func recordSuspect(node Node) {
+	suspectHistoryMu.Lock()
+	defer suspectHistoryMu.Unlock()
+	suspectHistory = append(suspectHistory, SuspectRecord{
+		Node: node,
+		Time: time.Now(),
+	})
+}
+
+func getSuspectHistory() []SuspectRecord {
+	suspectHistoryMu.Lock()
+	defer suspectHistoryMu.Unlock()
+	records := make([]SuspectRecord, len(suspectHistory))
+	copy(records, suspectHistory)
+	return records
+}
+

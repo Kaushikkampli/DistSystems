@@ -35,7 +35,16 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 			}
 		case "list_mem_debug":
 			for _, member := range syncRetriveMembers() {
-				fmt.Printf("<%s, %s, %d> Heartbeat: %d, Status: %s\n", member.IP, member.Port, member.Version, member.HeartBeat, member.Status)
+				fmt.Printf("<%s, %s, %d> Heartbeat: %d, Status: %s, Incarnation: %d\n", member.IP, member.Port, member.Version, member.HeartBeat, member.Status, member.Incarnation)
+			}
+		case "display_suspects":
+			records := getSuspectHistory()
+			if len(records) == 0 {
+				fmt.Println("No suspects recorded since launch.")
+			} else {
+				for _, r := range records {
+					fmt.Printf("<%s, %s, %d> at %s\n", r.Node.IP, r.Node.Port, r.Node.Version, r.Time.Format("2006-01-02 15:04:05.000"))
+				}
 			}
 		case "list_self":
 			if selfNode != nil {

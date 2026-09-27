@@ -6,6 +6,7 @@ import (
 )
 
 const (
+	T_suspect = 2 * time.Second
 	T_fail    = 2 * time.Second
 	T_cleanup = 3 * time.Second
 )
@@ -94,8 +95,19 @@ func failureDetectionTicker(stop chan struct{}) {
 					continue
 				}
 
-				if member.Status == Alive && !member.lastKnownHeartbeat.IsZero() && time.Since(member.lastKnownHeartbeat) > T_fail {
-					log.Printf("[FAILURE_DETECTED] Detected failure of <%s, %s, %d>\n", member.IP, member.Port, member.Version)
+				if member.Status == Alive && !member.lastKnownHeartbeat.IsZero() && time.Since(member.lastKnownHeartbeat) > T_suspect {
+					if isSuspicionEnabled() {
+						log.Printf("[SUSPECT] Suspected node <%s, %s, %d>\n", member.IP, member.Port, member.Version)
+						recordSuspect(member.Node)
+						syncMarkMemberAsSuspect(member)
+					} else {
+						log.Printf("[FAILURE_DETECTED] Detected failure of <%s, %s, %d>\n", member.IP, member.Port, member.Version)
+						syncMarkMemberAsFailed(member)
+					}
+				}
+
+				if member.Status == Suspect && !member.TTL.IsZero() && time.Now().After(member.TTL) {
+					log.Printf("[FAILURE_DETECTED] Suspicion timeout expired for <%s, %s, %d>\n", member.IP, member.Port, member.Version)
 					syncMarkMemberAsFailed(member)
 				}
 			}
