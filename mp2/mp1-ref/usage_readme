@@ -1,0 +1,19 @@
+# MP1 Distributed Grep
+
+## 1. Start Server (run on each VM)
+```bash
+./dist_grep_server -logfile=machine.i.log -port=:9000 &
+```
+
+## 2. Run Client (query all VMs)
+```bash
+./dist_grep_client -machines=machines.txt -- <pattern>
+```
+
+### Examples:
+```bash
+./dist_grep_client -machines=machines.txt -- "[JOIN]"
+./dist_grep_client -machines=machines.txt -- "[FAILURE_DETECTED]"
+./dist_grep_client -machines=machines.txt -- "[SUSPECT]"
+./dist_grep_client -machines=machines.txt -- "[REFUTATION]"
+```
