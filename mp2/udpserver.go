@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"math/rand"
 	"net"
 	"os"
@@ -39,6 +40,7 @@ func handleUDPMessages(conn *net.UDPConn) {
 		}
 
 		if rand.Float64() < getDropRate() {
+			log.Println("[DROP] Dropped incoming UDP message at receiver")
 			continue
 		}
 

@@ -3,9 +3,47 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
+	"log"
 	"os"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
+
+type Config struct {
+	Nodes []struct {
+		Hostname string `yaml:"hostname"`
+		Logfile  string `yaml:"logfile"`
+	} `yaml:"nodes"`
+}
+
+func initLogger(hostname string) {
+	logFileName := "machine.log"
+
+	data, err := os.ReadFile("config.yaml")
+	if err == nil {
+		var cfg Config
+		if err := yaml.Unmarshal(data, &cfg); err == nil {
+			for _, node := range cfg.Nodes {
+				if node.Hostname == hostname {
+					logFileName = node.Logfile
+					break
+				}
+			}
+		}
+	}
+
+	file, err := os.OpenFile(logFileName, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		fmt.Printf("Error opening log file: %v\n", err)
+		os.Exit(1)
+	}
+
+	log.SetOutput(io.MultiWriter(os.Stdout, file))
+	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
+	log.Printf("Logging initialized to %s\n", logFileName)
+}
 
 func main() {
 
@@ -14,6 +52,8 @@ func main() {
 		fmt.Printf("Error getting hostname: %v\n", err)
 		os.Exit(1)
 	}
+
+	initLogger(hostname)
 
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
 	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")

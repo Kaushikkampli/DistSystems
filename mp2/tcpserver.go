@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"os"
 )
@@ -60,7 +61,7 @@ func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 			return nil
 		}
 		// Handle join message
-		fmt.Printf("Node %s:%s joined the network\n", req.IP, req.Port)
+		log.Printf("[JOIN] Node <%s, %s, %d> joined the network\n", req.IP, req.Port, req.Version)
 		member := Member{
 			Node: Node{
 				IP:      req.IP,
@@ -77,7 +78,7 @@ func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 		fmt.Printf("Current membership list: %+v\n", MembershipMap)
 	case "LEAVE":
 		// Handle leave message
-		fmt.Printf("Node %s:%s left the network\n", req.IP, req.Port)
+		log.Printf("[LEAVE] Node <%s, %s, %d> left the network\n", req.IP, req.Port, req.Version)
 		key := getMembershipKey(Member{
 			Node: Node{
 				IP:      req.IP,

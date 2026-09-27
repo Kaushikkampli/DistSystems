@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"time"
 )
 
@@ -95,7 +95,7 @@ func failureDetectionTicker(stop chan struct{}) {
 				}
 
 				if member.Status == Alive && !member.lastKnownHeartbeat.IsZero() && time.Since(member.lastKnownHeartbeat) > T_fail {
-					fmt.Printf("[FAILURE] Detected failure of %s:%s:%v\n", member.IP, member.Port, member.Version)
+					log.Printf("[FAILURE_DETECTED] Detected failure of <%s, %s, %d>\n", member.IP, member.Port, member.Version)
 					syncMarkMemberAsFailed(member)
 				}
 			}

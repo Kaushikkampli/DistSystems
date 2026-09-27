@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"strconv"
@@ -70,7 +71,7 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 		case "leave":
 			if selfNode != nil {
 				localNodeState = NodeLeaving
-				fmt.Printf("Received leave message from %s:%s\n", selfNode.IP, selfNode.Port)
+				log.Printf("[LEAVE] Self node <%s, %s, %d> left the network\n", selfNode.IP, selfNode.Port, selfNode.Version)
 				syncLeaveMemberFromMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Left, TTL: time.Now().Add(3 * time.Second)})
 			}
 
