@@ -62,3 +62,20 @@ var gossipStop = make(chan struct{})
 var failureDetectionStop = make(chan struct{})
 
 var selfNodeMu sync.Mutex
+
+var (
+	dropRate   float64 = 0.0
+	dropRateMu sync.Mutex
+)
+
+func getDropRate() float64 {
+	dropRateMu.Lock()
+	defer dropRateMu.Unlock()
+	return dropRate
+}
+
+func setDropRate(rate float64) {
+	dropRateMu.Lock()
+	defer dropRateMu.Unlock()
+	dropRate = rate
+}

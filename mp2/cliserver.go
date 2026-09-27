@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -16,9 +18,14 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 
 	for scanner.Scan() {
 		input := scanner.Text()
+		parts := strings.Fields(input)
+		if len(parts) == 0 {
+			fmt.Print("\n> ")
+			continue
+		}
 
 		// Handle other CLI commands here
-		switch input {
+		switch parts[0] {
 		case "list_mem":
 			for _, member := range syncRetriveMembers() {
 				if member.Status == Alive {
@@ -32,6 +39,18 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 		case "list_self":
 			if selfNode != nil {
 				fmt.Printf("<%s, %s, %d>\n", selfNode.IP, selfNode.Port, selfNode.Version)
+			}
+		case "set_drop_rate":
+			if len(parts) > 1 {
+				rate, err := strconv.ParseFloat(parts[1], 64)
+				if err == nil && rate >= 0.0 && rate <= 1.0 {
+					setDropRate(rate)
+					fmt.Printf("Drop rate set to %v\n", rate)
+				} else {
+					fmt.Println("Please provide a number between 0.0 and 1.0 (e.g. 0.1 for 10%)")
+				}
+			} else {
+				fmt.Println("Usage: set_drop_rate <0.0 - 1.0>")
 			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)

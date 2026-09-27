@@ -38,6 +38,10 @@ func handleUDPMessages(conn *net.UDPConn) {
 			return
 		}
 
+		if rand.Float64() < getDropRate() {
+			continue
+		}
+
 		var udpMessage UDPMessageRequest
 		if err := json.Unmarshal(buffer[:n], &udpMessage); err != nil {
 			fmt.Println("JSON decode error:", err)
