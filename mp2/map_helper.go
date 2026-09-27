@@ -38,14 +38,17 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 	key := getMembershipKey(member)
 	existingMember, exists := MembershipMap[key]
 	if exists {
-		// Update existing member's heartbeat and version
+		// 1. Routine heartbeat progression
 		if member.HeartBeat > existingMember.HeartBeat {
-			existingMember.HeartBeat = member.HeartBeat
-			existingMember.Status = member.Status
-			existingMember.TTL = member.TTL
-			existingMember.lastKnownHeartbeat = time.Now()
+			overRideMemberToFrom(&existingMember, member)
+			MembershipMap[key] = existingMember
+		} else if member.HeartBeat == existingMember.HeartBeat {
+			// 2. Allow FAILED or LEFT to override ALIVE at the same heartbeat count
+			if existingMember.Status == Alive && (member.Status == Failed || member.Status == Left) {
+				overRideMemberToFrom(&existingMember, member)
+				MembershipMap[key] = existingMember
+			}
 		}
-		MembershipMap[key] = existingMember
 	} else {
 		// Add new member to the membership map
 		if (member.Status == Left || member.Status == Failed) && !member.TTL.IsZero() && time.Now().After(member.TTL) {
@@ -54,6 +57,13 @@ func syncAddOrUpdateMemberInMembershipMap(member Member) {
 		member.lastKnownHeartbeat = time.Now()
 		MembershipMap[key] = member
 	}
+}
+
+func overRideMemberToFrom(existingMember *Member, member Member) {
+	existingMember.HeartBeat = member.HeartBeat
+	existingMember.Status = member.Status
+	existingMember.TTL = member.TTL
+	existingMember.lastKnownHeartbeat = time.Now()
 }
 
 func syncDeleteMemberFromMembershipMap(key string) {
