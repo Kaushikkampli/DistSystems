@@ -53,6 +53,27 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 			} else {
 				fmt.Println("Usage: set_drop_rate <0.0 - 1.0>")
 			}
+		case "display_protocol":
+			if isSuspicionEnabled() {
+				fmt.Println("Protocol: Gossip+S (Suspicion enabled)")
+			} else {
+				fmt.Println("Protocol: Gossip (Suspicion disabled)")
+			}
+		case "switch":
+			if len(parts) > 1 {
+				mode := parts[1]
+				if mode == "suspect" {
+					setSuspicion(true)
+					log.Println("[PROTOCOL] Switched to Gossip+S (Suspicion enabled)")
+				} else if mode == "nosuspect" {
+					setSuspicion(false)
+					log.Println("[PROTOCOL] Switched to Gossip (Suspicion disabled)")
+				} else {
+					fmt.Println("Usage: switch <suspect | nosuspect>")
+				}
+			} else {
+				fmt.Println("Usage: switch <suspect | nosuspect>")
+			}
 		case "join":
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
 			err := sendJoinReqToIntroducer(introducerAddr, currentIP, UDPPort)

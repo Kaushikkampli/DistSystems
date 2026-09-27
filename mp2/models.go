@@ -79,3 +79,20 @@ func setDropRate(rate float64) {
 	defer dropRateMu.Unlock()
 	dropRate = rate
 }
+
+var (
+	suspicionEnabled   bool = false // false = Gossip, true = Gossip+S
+	suspicionEnabledMu sync.Mutex
+)
+
+func isSuspicionEnabled() bool {
+	suspicionEnabledMu.Lock()
+	defer suspicionEnabledMu.Unlock()
+	return suspicionEnabled
+}
+
+func setSuspicion(enabled bool) {
+	suspicionEnabledMu.Lock()
+	defer suspicionEnabledMu.Unlock()
+	suspicionEnabled = enabled
+}
