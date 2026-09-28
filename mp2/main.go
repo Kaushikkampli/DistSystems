@@ -40,7 +40,7 @@ func initLogger(hostname string) {
 	_ = os.MkdirAll(logDir, 0755)
 	logPath := filepath.Join(logDir, logFileName)
 
-	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
 	if err != nil {
 		fmt.Printf("Error opening log file: %v\n", err)
 		os.Exit(1)

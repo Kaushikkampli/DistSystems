@@ -178,5 +178,6 @@ func sendGossipMessage(member Member) error {
 	defer conn.Close()
 
 	_, err = conn.Write(data)
+	log.Printf("[BANDWIDTH] Sent %d bytes | Nodes: %d\n", len(data), len(membershipList))
 	return err
 }
