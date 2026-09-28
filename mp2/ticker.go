@@ -6,15 +6,15 @@ import (
 )
 
 const (
-	T_suspect = 2 * time.Second
-	T_fail    = 3 * time.Second
+	T_suspect = 4 * time.Second
+	T_fail    = 4 * time.Second
 	T_cleanup = 6 * time.Second
 )
 
 var heartBeat int = 0
 
 func startGossipTicker(stop chan struct{}) {
-	ticker := time.NewTicker(1 * time.Second)
+	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 
 	for {

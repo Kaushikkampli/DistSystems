@@ -90,10 +90,14 @@ func startCLIServer(introducerIP *string, currentIP *string, UDPPort *string) {
 				fmt.Println("Usage: switch <suspect | nosuspect>")
 			}
 		case "join":
+			if localNodeState == NodeJoined && selfNode != nil && *introducerIP == selfNode.IP {
+				fmt.Println("Already joined as introducer.")
+				break
+			}
 			introducerAddr := net.JoinHostPort(*introducerIP, IntroducerPort)
 			err := sendJoinReqToIntroducer(introducerAddr, currentIP, UDPPort)
 			if err != nil {
-				fmt.Printf("Error sending join request to introducer - %v", err)
+				fmt.Printf("Error sending join request to introducer - %v\n", err)
 			}
 		case "gossip":
 			for _, member := range syncRetriveMembers() {
