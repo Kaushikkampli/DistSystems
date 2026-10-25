@@ -5,14 +5,9 @@ import "time"
 var DHTNodes []DHTNode
 
 type DHTNode struct {
-	HostName string
-	LogFile  string
-	SHA      []byte
-}
-
-type Node struct {
-	HostName string
-	LogFile  string
+	node    Node
+	LogFile string
+	SHA     []byte
 }
 
 type Version struct {

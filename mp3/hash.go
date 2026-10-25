@@ -3,11 +3,7 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
-	"fmt"
-	"os"
 	"sort"
-
-	"gopkg.in/yaml.v3"
 )
 
 func hashKey(key string) []byte {
@@ -16,29 +12,15 @@ func hashKey(key string) []byte {
 	return hasher.Sum(nil)
 }
 
-func initDHT() {
-	data, err := os.ReadFile("base_config.yaml")
-	if err != nil {
-		fmt.Println("Error reading file:", err)
-		return
-	}
+func rebuildDHTRing() {
+	members := syncRetriveMembers()
+	DHTNodes = nil
 
-	os.Mkdir("data", 0755)
-
-	var nodes []Node
-
-	err = yaml.Unmarshal(data, &nodes)
-	if err != nil {
-		fmt.Println("Error unmarshalling YAML:", err)
-		return
-	}
-
-	for _, node := range nodes {
-		sha := hashKey(node.HostName)
+	for _, member := range members {
+		sha := hashKey(member.IP + ":" + member.Port)
 		DHTNodes = append(DHTNodes, DHTNode{
-			HostName: node.HostName,
-			LogFile:  node.LogFile,
-			SHA:      sha,
+			node: member.Node,
+			SHA:  sha,
 		})
 	}
 

@@ -31,7 +31,7 @@ func sendPutRequest(node DHTNode, entry StoreEntry) error {
 		return err
 	}
 
-	url := fmt.Sprintf("http://%s:%s/put", node.HostName, port)
+	url := fmt.Sprintf("http://%s:%s/put", node.node.IP, node.node.StorePort)
 
 	_, err = http.Post(url, "application/json", bytes.NewBuffer(jsonData))
 	return err

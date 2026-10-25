@@ -1,102 +1,99 @@
 package main
 
 import (
-	"bufio"
+	"flag"
 	"fmt"
+	"io"
+	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
-var hostName string
-var port string
-
-func main() {
-	var err error
-	hostName, err = os.Hostname()
-	if err != nil {
-		panic(err)
-	}
-
-	fmt.Println("Initializing DHT...")
-	initDHT()
-
-	runCLI()
+type Config struct {
+	Nodes []struct {
+		Hostname string `yaml:"hostname"`
+		Logfile  string `yaml:"logfile"`
+	} `yaml:"nodes"`
 }
 
-func runCLI() {
-	scanner := bufio.NewScanner(os.Stdin)
+func initLogger(hostname string) {
+	logFileName := "machine.log"
 
-	fmt.Println("Enter the port to run the server: ")
-	scanner.Scan()
-	port = scanner.Text()
-	if port == "" {
-		port = "8000"
-	}
-
-	go startServer(port)
-
-	fmt.Println("Commands: put <key> <localfilename>, list_mem_ids, quit")
-
-	for {
-		fmt.Print("> ")
-
-		if !scanner.Scan() {
-			if err := scanner.Err(); err != nil {
-				fmt.Println("Error reading command:", err)
+	data, err := os.ReadFile("config.yaml")
+	if err == nil {
+		var cfg Config
+		if err := yaml.Unmarshal(data, &cfg); err == nil {
+			for _, node := range cfg.Nodes {
+				if node.Hostname == hostname || strings.HasPrefix(node.Hostname, hostname) {
+					logFileName = node.Logfile
+					break
+				}
 			}
-			return
-		}
-
-		parts := strings.Fields(scanner.Text())
-		if len(parts) == 0 {
-			continue
-		}
-
-		cmd := parts[0]
-
-		switch cmd {
-		case "put":
-			if len(parts) != 3 {
-				fmt.Println("Usage: put <key> <localfilename>")
-				continue
-			}
-
-			key := parts[1]
-			filename := parts[2]
-
-			value, err := fetchBytesFromFile(filename)
-			if err != nil {
-				fmt.Println("Error reading value file:", err)
-				continue
-			}
-
-			dhtNode := getNodeForKey(key)
-			err = sendPutRequest(dhtNode, StoreEntry{
-				Key:   key,
-				Value: value,
-				Version: Version{
-					Timestamp: time.Now(),
-					ProcessId: hostName,
-				},
-			})
-			if err != nil {
-				fmt.Println("Error sending PUT:", err)
-				continue
-			}
-
-			fmt.Printf("PUT sent to %s\n", dhtNode.HostName)
-
-		case "list_mem_ids":
-			for _, node := range DHTNodes {
-				fmt.Printf("%s - %x\n", node.HostName, node.SHA)
-			}
-
-		case "quit", "exit":
-			return
-
-		default:
-			fmt.Printf("Unknown command: %s\n", parts[0])
 		}
 	}
+
+	logDir := "mp1-ref"
+	_ = os.MkdirAll(logDir, 0755)
+	logPath := filepath.Join(logDir, logFileName)
+
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
+	if err != nil {
+		fmt.Printf("Error opening log file: %v\n", err)
+		os.Exit(1)
+	}
+
+	log.SetOutput(io.MultiWriter(os.Stdout, file))
+	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
+	log.Printf("Logging initialized to %s\n", logPath)
+}
+
+func main() {
+
+	hostname, err := os.Hostname()
+	if err != nil {
+		fmt.Printf("Error getting hostname: %v\n", err)
+		os.Exit(1)
+	}
+
+	initLogger(hostname)
+
+	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
+	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
+	HTTPStorePort := flag.String("http-store-port", HTTPStorePort, "HTTP store port")
+	introducerIP := flag.String("introducer-ip", hostname, "introducer IP address")
+
+	flag.Parse()
+
+	fmt.Printf("gossip UDP port: %s\n", *UDPPort)
+	fmt.Printf("introducer IP: %s\n", *introducerIP)
+	fmt.Printf("client TCP port: %s\n", *cliTCPPort)
+	fmt.Printf("HTTP store port: %s\n", *HTTPStorePort)
+
+	go initGossipServer(UDPPort)
+
+	if *introducerIP == hostname {
+		selfNode = &Node{
+			IP:        hostname,
+			Port:      *UDPPort,
+			StorePort: *HTTPStorePort,
+			Version:   time.Now().Unix(),
+		}
+		localNodeState = NodeJoined
+		syncAddMemberToMembershipMap(Member{Node: *selfNode, HeartBeat: heartBeat, Status: Alive})
+		go initIntroducerServer(cliTCPPort)
+	}
+
+	go startGossipTicker(gossipStop)
+	go heartbeatTicker(heartbeatStop)
+	go failureDetectionTicker(failureDetectionStop)
+	go cleanUpLeftMembers()
+
+	rebuildDHTRing()
+	go startServer(*HTTPStorePort)
+
+	startCLIServer(introducerIP, &hostname, HTTPStorePort, UDPPort)
 }
