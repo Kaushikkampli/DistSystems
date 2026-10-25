@@ -24,7 +24,6 @@ func initDHT() {
 	}
 
 	os.Mkdir("data", 0755)
-	os.Create("data/store.log")
 
 	var nodes []Node
 
@@ -46,4 +45,10 @@ func initDHT() {
 	sort.Slice(DHTNodes, func(i, j int) bool {
 		return bytes.Compare(DHTNodes[i].SHA, DHTNodes[j].SHA) < 0
 	})
+}
+
+func getNodeForKey(key string) DHTNode {
+	hashedKey := hashKey(key)
+	idx := searchInsertPosition(hashedKey)
+	return DHTNodes[idx]
 }

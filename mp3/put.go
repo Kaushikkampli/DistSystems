@@ -2,15 +2,7 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 )
-
-func PUT(key string, val []byte) {
-	hashedKey := hashKey(key)
-	idx := searchInsertPosition(hashedKey)
-	fmt.Printf("storing in node at idx %d = %v", idx, DHTNodes[idx])
-	fmt.Printf("HashedKey %x, HashedPosition %x", hashedKey, DHTNodes[idx].SHA)
-}
 
 func searchInsertPosition(key []byte) int {
 	l := 0
