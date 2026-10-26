@@ -34,3 +34,8 @@ func getNodeForKey(key string) DHTNode {
 	idx := searchInsertPosition(hashedKey)
 	return DHTNodes[idx]
 }
+
+func getDHTIndexForKey(key string) int {
+	hashedKey := hashKey(key)
+	return searchInsertPosition(hashedKey)
+}

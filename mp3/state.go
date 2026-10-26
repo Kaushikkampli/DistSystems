@@ -8,6 +8,8 @@ import (
 var MembershipMap = make(map[string]Member)
 var DHTNodes []DHTNode
 var KeyStore = make(map[string]StoreEntry)
+var Replicas int
+var WriteQuorum int
 
 var selfNode *Node
 var selfNodeMu sync.Mutex

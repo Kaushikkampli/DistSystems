@@ -18,23 +18,30 @@ type Config struct {
 		Hostname string `yaml:"hostname"`
 		Logfile  string `yaml:"logfile"`
 	} `yaml:"nodes"`
+	Replicas    int `yaml:"replicas"`
+	WriteQuorum int `yaml:"write_quorum"`
 }
 
 func initLogger(hostname string) {
 	logFileName := "machine.log"
 
-	data, err := os.ReadFile("config.yaml")
-	if err == nil {
-		var cfg Config
-		if err := yaml.Unmarshal(data, &cfg); err == nil {
-			for _, node := range cfg.Nodes {
-				if node.Hostname == hostname || strings.HasPrefix(node.Hostname, hostname) {
-					logFileName = node.Logfile
-					break
-				}
+	data, err := os.ReadFile("base_config.yaml")
+	if err != nil {
+		return
+	}
+
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err == nil {
+		for _, node := range cfg.Nodes {
+			if node.Hostname == hostname || strings.HasPrefix(node.Hostname, hostname) {
+				logFileName = node.Logfile
+				break
 			}
 		}
 	}
+
+	Replicas = cfg.Replicas
+	WriteQuorum = cfg.WriteQuorum
 
 	logDir := "mp1-ref"
 	_ = os.MkdirAll(logDir, 0755)

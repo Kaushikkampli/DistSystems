@@ -125,27 +125,16 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			key := parts[1]
 			filename := parts[2]
 
-			value, err := fetchBytesFromFile(filename)
+			ackNodes, err := StoreKey(filename, key)
 			if err != nil {
-				fmt.Println("Error reading value file:", err)
+				fmt.Println("Error in StoreKey:", err)
 				continue
 			}
 
-			dhtNode := getNodeForKey(key)
-			err = sendPutRequest(dhtNode, StoreEntry{
-				Key:   key,
-				Value: value,
-				Version: Version{
-					Timestamp: time.Now(),
-					ProcessId: dhtNode.node.IP + ":" + dhtNode.node.StorePort,
-				},
-			})
-			if err != nil {
-				fmt.Println("Error sending PUT:", err)
-				continue
+			fmt.Printf("PUT operation for key '%s' completed. Acknowledged by nodes:\n", key)
+			for _, node := range ackNodes {
+				fmt.Printf("- %s\n", node.node.IP)
 			}
-
-			fmt.Printf("PUT sent to %s\n", dhtNode.node.IP)
 
 		case "get":
 			if len(parts) != 3 {
@@ -181,6 +170,8 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 				fmt.Println("Error writing to file:", err)
 				continue
 			}
+
+		case "ls key":
 
 		case "list_mem_ids":
 			for _, dhtnode := range DHTNodes {

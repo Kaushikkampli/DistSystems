@@ -1,3 +1,6 @@
-{"Key":"test1","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T19:11:49.38783-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8081"}}
-{"Key":"test2","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T19:13:52.369185-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8081"}}
-{"Key":"test3","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T19:19:31.346363-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8080"}}
+{"Key":"debug","Value":"aGk=","Version":{"Timestamp":"0001-01-01T00:00:00Z","ProcessId":""}}
+{"Key":"debug","Value":"aGk=","Version":{"Timestamp":"0001-01-01T00:00:00Z","ProcessId":""}}
+{"Key":"debug","Value":"aGk=","Version":{"Timestamp":"0001-01-01T00:00:00Z","ProcessId":""}}
+{"Key":"test","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T20:13:24.906077-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8080"}}
+{"Key":"test","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T20:13:24.906077-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8080"}}
+{"Key":"test","Value":"aGVsbG8y","Version":{"Timestamp":"2026-10-25T20:13:24.906077-05:00","ProcessId":"wirelessprv-10-193-218-198.near.illinois.edu:8080"}}
