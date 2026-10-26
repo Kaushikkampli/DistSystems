@@ -171,7 +171,25 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 				continue
 			}
 
-		case "ls key":
+		case "ls":
+			if len(parts) != 2 {
+				fmt.Println("Usage: ls <key>")
+				continue
+			}
+
+			key := parts[1]
+			dhtNodes := fetchDHTNodesWithKey(key)
+			if len(dhtNodes) == 0 {
+				fmt.Println("No DHT nodes found for the key.")
+				continue
+			}
+
+			fmt.Printf("key %s SHA - '%x':\n", key, hashKey(key))
+
+			fmt.Printf("DHT nodes for key '%s':\n", key)
+			for _, node := range dhtNodes {
+				fmt.Printf("%s - %x\n", node.node.IP+":"+node.node.Port, node.SHA)
+			}
 
 		case "list_mem_ids":
 			for _, dhtnode := range DHTNodes {

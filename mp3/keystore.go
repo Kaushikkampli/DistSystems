@@ -10,6 +10,20 @@ import (
 
 var logMutex sync.Mutex
 
+func fetchDHTNodesWithKey(key string) []DHTNode {
+	var dhts []DHTNode
+	for _, dhtNode := range DHTNodes {
+
+		_, err := sendGetKeyRequest(&dhtNode, key)
+		if err != nil {
+			fmt.Println("Error from GET Node", dhtNode.node.IP+":"+dhtNode.node.Port, ":", err)
+			continue
+		}
+		dhts = append(dhts, dhtNode)
+	}
+	return dhts
+}
+
 func StoreKey(filename string, key string) ([]DHTNode, error) {
 	value, err := fetchBytesFromFile(filename)
 	if err != nil {
