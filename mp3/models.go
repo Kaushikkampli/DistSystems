@@ -2,8 +2,6 @@ package main
 
 import "time"
 
-var DHTNodes []DHTNode
-
 type DHTNode struct {
 	node    Node
 	LogFile string

@@ -64,9 +64,10 @@ func processMessage(conn net.Conn, req IntroducerMessageRequest) error {
 		log.Printf("[JOIN] Node <%s, %s, %d> joined the network\n", req.IP, req.Port, req.Version)
 		member := Member{
 			Node: Node{
-				IP:      req.IP,
-				Port:    req.Port,
-				Version: req.Version,
+				IP:        req.IP,
+				Port:      req.Port,
+				StorePort: req.StorePort,
+				Version:   req.Version,
 			},
 			HeartBeat: 0,
 			Status:    Alive,

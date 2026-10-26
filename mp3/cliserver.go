@@ -147,6 +147,41 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 
 			fmt.Printf("PUT sent to %s\n", dhtNode.node.IP)
 
+		case "get":
+			if len(parts) != 3 {
+				fmt.Println("Usage: get <key> <localfilename>")
+				continue
+			}
+
+			key := parts[1]
+			filename := parts[2]
+
+			dhtNode := getNodeForKey(key)
+			value, err := sendGetKeyRequest(&dhtNode, key)
+			if err != nil {
+				fmt.Println("Error sending GET:", err)
+				continue
+			}
+
+			file, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
+			if err != nil {
+				fmt.Println("Error writing to file:", err)
+				continue
+			}
+			defer file.Close()
+
+			// jsonEntry, err := json.Marshal(value)
+			// if err != nil {
+			// 	fmt.Println("Error marshalling value to JSON:", err)
+			// 	continue
+			// }
+
+			_, err = file.Write(value.Value)
+			if err != nil {
+				fmt.Println("Error writing to file:", err)
+				continue
+			}
+
 		case "list_mem_ids":
 			for _, dhtnode := range DHTNodes {
 				fmt.Printf("%s - %x\n", dhtnode.node.IP, dhtnode.SHA)
