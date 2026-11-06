@@ -1,20 +1,53 @@
 package main
 
 import (
+	"log"
 	"sync"
 	"time"
 )
 
 var MembershipMap = make(map[string]Member)
-var DHTNodes []DHTNode
-var KeyStore = make(map[string]StoreEntry)
-var Replicas int
-var WriteQuorum int
 
 var selfNode *Node
 var selfNodeMu sync.Mutex
 
 var localNodeState nodeState = NodeLeft
+
+type ConsistencyMode string
+
+const (
+	Strong       ConsistencyMode = "strong"
+	EventualNoRR ConsistencyMode = "eventual-noRR"
+	EventualRR   ConsistencyMode = "eventual-RR"
+)
+
+var (
+	consistencyMode   ConsistencyMode = EventualNoRR
+	consistencyModeMu sync.RWMutex
+)
+
+func getConsistencyMode() ConsistencyMode {
+	consistencyModeMu.RLock()
+	defer consistencyModeMu.RUnlock()
+	return consistencyMode
+}
+
+func setConsistencyMode(mode ConsistencyMode) {
+	consistencyModeMu.Lock()
+	previousMode := consistencyMode
+	consistencyMode = mode
+	consistencyModeMu.Unlock()
+
+	if isStrongMode(previousMode) != isStrongMode(mode) {
+		if err := clearKeyStore(); err != nil {
+			log.Printf("[CONSISTENCY] Error clearing key store: %v", err)
+		}
+	}
+}
+
+func isStrongMode(mode ConsistencyMode) bool {
+	return mode == Strong
+}
 
 var (
 	dropRate   float64 = 0.0

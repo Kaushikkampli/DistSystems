@@ -18,3 +18,14 @@ type StoreEntry struct {
 	Value   []byte
 	Version Version
 }
+
+type StorageRPC struct{}
+
+type GetKeyRequest struct {
+	Key string
+}
+
+type MultiPutRequest struct {
+	Index int
+	Key   string
+}

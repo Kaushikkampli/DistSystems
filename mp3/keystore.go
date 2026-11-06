@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"sync"
 	"time"
@@ -10,11 +11,22 @@ import (
 
 var logMutex sync.Mutex
 
+// TODO figure out mutiple calls
+// > ls test
+// Error from GET Node wirelessprv-10-193-218-198.near.illinois.edu:5001 : GET request failed with status: 404 Not Found
+// Error from GET Node wirelessprv-10-193-218-198.near.illinois.edu:5001 : GET request failed with status: 404 Not Found
+// key test SHA - '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08':
+// DHT nodes for key 'test':
+// wirelessprv-10-193-218-198.near.illinois.edu:5000 - 16f8968a3d45da63d07d0a7913ecab49c80f1e552cf4c76610c020406c160e15
+// wirelessprv-10-193-218-198.near.illinois.edu:5002 - 9937faa44b77a5f1441960043d79d485b93e9622351b7098521d38a241d0e16b
+
+// >
+
 func fetchDHTNodesWithKey(key string) []DHTNode {
 	var dhts []DHTNode
 	for _, dhtNode := range DHTNodes {
 
-		_, err := sendGetKeyRequest(&dhtNode, key)
+		_, err := sendGetKeyRequest(dhtNode.node.IP+":"+dhtNode.node.StorePort, key)
 		if err != nil {
 			fmt.Println("Error from GET Node", dhtNode.node.IP+":"+dhtNode.node.Port, ":", err)
 			continue
@@ -24,7 +36,144 @@ func fetchDHTNodesWithKey(key string) []DHTNode {
 	return dhts
 }
 
+func isNewerVersion(candidate StoreEntry, current StoreEntry) bool {
+	if candidate.Version.Timestamp.After(current.Version.Timestamp) {
+		return true
+	}
+
+	if candidate.Version.Timestamp.Equal(current.Version.Timestamp) {
+		return candidate.Version.ProcessId > current.Version.ProcessId
+	}
+
+	return false
+}
+
+func getFromReplica(node DHTNode, key string) (StoreEntry, error) {
+	return sendGetKeyRequest(node.node.IP+":"+node.node.StorePort, key)
+}
+
+type eventualReadResult struct {
+	node  DHTNode
+	entry StoreEntry
+	err   error
+}
+
+func getEventual(key string) (StoreEntry, error) {
+	ind := getDHTIndexForKey(key)
+	if ind == -1 {
+		return StoreEntry{}, fmt.Errorf("no DHT nodes available")
+	}
+
+	results := make(chan eventualReadResult, Replicas)
+	for i := 0; i < Replicas; i++ {
+		node := DHTNodes[(ind+i)%len(DHTNodes)]
+		log.Printf("[READ] key=%s querying replica=%s", key, node.node.IP)
+		go func() {
+			entry, err := getFromReplica(node, key)
+			results <- eventualReadResult{node: node, entry: entry, err: err}
+		}()
+	}
+
+	var newest StoreEntry
+	receivedResults := make([]eventualReadResult, 0, Replicas)
+	successes := 0
+	received := 0
+	timer := time.NewTimer(10 * time.Second)
+	defer timer.Stop()
+
+	for received < Replicas {
+		select {
+		case result := <-results:
+			received++
+			receivedResults = append(receivedResults, result)
+			if result.err != nil {
+				log.Printf("[READ] key=%s replica=%s error=%v", key, result.node.node.IP, result.err)
+				continue
+			}
+			log.Printf("[READ] key=%s response replica=%s version=%s", key, result.node.node.IP, result.entry.Version.Timestamp)
+			if successes == 0 || isNewerVersion(result.entry, newest) {
+				newest = result.entry
+			}
+			successes++
+			if successes >= ReadQuorum {
+				if getConsistencyMode() == EventualRR {
+					go repairEventualReplicas(key, newest, receivedResults, results, Replicas-received)
+				}
+				log.Printf("[READ] key=%s returned version=%s", key, newest.Version.Timestamp)
+				return newest, nil
+			}
+		case <-timer.C:
+			return StoreEntry{}, fmt.Errorf("timeout waiting for GET quorum")
+		}
+	}
+
+	return StoreEntry{}, fmt.Errorf("read quorum not met: received %d successful responses", successes)
+}
+
+func repairEventualReplicas(
+	key string,
+	newest StoreEntry,
+	receivedResults []eventualReadResult,
+	results <-chan eventualReadResult,
+	remaining int,
+) {
+	allResults := append([]eventualReadResult(nil), receivedResults...)
+	timer := time.NewTimer(10 * time.Second)
+	defer timer.Stop()
+
+	for i := 0; i < remaining; i++ {
+		select {
+		case result := <-results:
+			allResults = append(allResults, result)
+		case <-timer.C:
+			i = remaining
+		}
+	}
+
+	for _, result := range allResults {
+		if result.err == nil && isNewerVersion(result.entry, newest) {
+			newest = result.entry
+		}
+	}
+
+	for _, result := range allResults {
+		if result.err == nil && result.entry.Key == key && isNewerVersion(newest, result.entry) {
+			log.Printf("[READ_REPAIR] key=%s dispatch replica=%s version=%s", key, result.node.node.IP, newest.Version.Timestamp)
+		}
+		repairReplicaIfStale(key, newest, result)
+	}
+}
+
+func repairReplicaIfStale(
+	key string,
+	newest StoreEntry,
+	result eventualReadResult,
+) {
+	if result.err != nil || result.entry.Key != key || !isNewerVersion(newest, result.entry) {
+		return
+	}
+
+	if err := sendPutRequest(result.node, newest); err != nil {
+		fmt.Printf("Read repair failed for key %s on %s: %v\n", key, result.node.node.IP, err)
+	}
+}
+
 func StoreKey(filename string, key string) ([]DHTNode, error) {
+	switch getConsistencyMode() {
+	case Strong:
+		return storeStrong(filename, key)
+	case EventualNoRR, EventualRR:
+		return storeEventual(filename, key)
+	default:
+		return nil, fmt.Errorf("unsupported consistency mode: %q", getConsistencyMode())
+	}
+}
+
+func storeStrong(filename string, key string) ([]DHTNode, error) {
+	return storeEventual(filename, key)
+}
+
+func storeEventual(filename string, key string) ([]DHTNode, error) {
 	value, err := fetchBytesFromFile(filename)
 	if err != nil {
 		fmt.Println("Error reading value file:", err)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/rpc"
 	"os"
 	"strconv"
 	"strings"
@@ -33,6 +34,11 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 					fmt.Printf("<%s, %s, %d>\n", member.IP, member.Port, member.Version)
 				}
 			}
+		case "list_mem_dht":
+			for _, dhtnode := range syncGetDHTNodes() {
+				fmt.Printf("%s:%s - %x\n", dhtnode.node.IP, dhtnode.node.Port, dhtnode.SHA)
+			}
+
 		case "list_mem_debug":
 			for _, member := range syncRetriveMembers() {
 				fmt.Printf("<%s, %s, %d> Heartbeat: %d, Status: %s, Incarnation: %d\n", member.IP, member.Port, member.Version, member.HeartBeat, member.Status, member.Incarnation)
@@ -145,8 +151,15 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			key := parts[1]
 			filename := parts[2]
 
-			dhtNode := getNodeForKey(key)
-			value, err := sendGetKeyRequest(&dhtNode, key)
+			var value StoreEntry
+			var err error
+			switch getConsistencyMode() {
+			case EventualNoRR, EventualRR:
+				value, err = getEventual(key)
+			default:
+				dhtNode := getNodeForKey(key)
+				value, err = sendGetKeyRequest(dhtNode.node.IP+":"+dhtNode.node.StorePort, key)
+			}
 			if err != nil {
 				fmt.Println("Error sending GET:", err)
 				continue
@@ -169,6 +182,71 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			if err != nil {
 				fmt.Println("Error writing to file:", err)
 				continue
+			}
+
+		case "getkeyfromreplica":
+			key := parts[3]
+			filename := parts[2]
+
+			if len(parts) != 3 {
+				fmt.Println("Usage: getfromreplica <VMaddress> <key> <localfilename>")
+				continue
+			}
+
+			address := parts[1]
+			value, err := sendGetKeyRequest(address, key)
+			if err != nil {
+				fmt.Println("Error sending GET:", err)
+				if err == errnotFound {
+					fmt.Println("Key not found on the specified replica.")
+				}
+				continue
+			}
+
+			file, err := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0666)
+			if err != nil {
+				fmt.Println("Error writing to file:", err)
+				continue
+			}
+			defer file.Close()
+
+			// jsonEntry, err := json.Marshal(value)
+			// if err != nil {
+			// 	fmt.Println("Error marshalling value to JSON:", err)
+			// 	continue
+			// }
+
+			_, err = file.Write(value.Value)
+			if err != nil {
+				fmt.Println("Error writing to file:", err)
+				continue
+			}
+
+		case "multiput":
+			key, vmAddresses, err := parseMultiputCommand(input)
+			if err != nil {
+				fmt.Println("Usage: multiput (key, VMi,…,VMj)")
+				continue
+			}
+
+			for index, vm := range vmAddresses {
+				go func(index int, vm string) {
+					client, err := rpc.Dial("tcp", vm)
+					if err != nil {
+						fmt.Println(err)
+						return
+					}
+					defer client.Close()
+
+					var response bool
+					err = client.Call("Storage.MultiPut", MultiPutRequest{
+						Index: index + 1,
+						Key:   key,
+					}, &response)
+					if err != nil {
+						fmt.Println(err)
+					}
+				}(index, vm)
 			}
 
 		case "ls":
@@ -195,7 +273,28 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			for _, dhtnode := range DHTNodes {
 				fmt.Printf("%s - %x\n", dhtnode.node.IP, dhtnode.SHA)
 			}
+		case "consistency_mode":
+			if len(parts) != 2 {
+				fmt.Println("Usage: consistency_mode <strong | eventual-noRR | eventual-RR>")
+				continue
+			}
 
+			var mode ConsistencyMode
+			switch parts[1] {
+			case string(Strong):
+				mode = Strong
+			case string(EventualNoRR):
+				mode = EventualNoRR
+			case string(EventualRR):
+				mode = EventualRR
+			default:
+				fmt.Println("Usage: consistency_mode <strong | eventual-noRR | eventual-RR>")
+				continue
+			}
+
+			setConsistencyMode(mode)
+			go broadcastUDPMessage("CONSISTENCY_MODE", mode)
+			fmt.Printf("Consistency mode set to %s\n", mode)
 		case "exit":
 			fmt.Println("Exiting CLI server...")
 			return
@@ -209,6 +308,23 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			fmt.Printf("Error reading from CLI - %v", err)
 		}
 	}
+
+}
+
+func parseMultiputCommand(input string) (string, []string, error) {
+	args := strings.TrimSuffix(strings.TrimPrefix(input, "multiput ("), ")")
+	fields := strings.Split(args, ",")
+	if len(fields) < 2 {
+		return "", nil, fmt.Errorf("invalid multiput command")
+	}
+
+	key := strings.TrimSpace(fields[0])
+	vms := fields[1:]
+	for i := range vms {
+		vms[i] = strings.TrimSpace(vms[i])
+	}
+
+	return key, vms, nil
 }
 
 func sendJoinReqToIntroducer(introducerAddr string, currentIP *string, HTTPStorePort *string, UDPPort *string) error {

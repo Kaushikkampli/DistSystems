@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"sync"
 )
 
@@ -20,6 +21,30 @@ func setKeyStoreValue(key string, value StoreEntry) {
 	defer keyStoreMutex.Unlock()
 
 	KeyStore[key] = value
+}
+
+func storeIfNewer(entry StoreEntry) error {
+	keyStoreMutex.Lock()
+	defer keyStoreMutex.Unlock()
+
+	current, exists := KeyStore[entry.Key]
+	if exists && !isNewerVersion(entry, current) {
+		return nil
+	}
+
+	if err := logUpdate(entry); err != nil {
+		return err
+	}
+	KeyStore[entry.Key] = entry
+	return nil
+}
+
+func clearKeyStore() error {
+	keyStoreMutex.Lock()
+	defer keyStoreMutex.Unlock()
+
+	KeyStore = make(map[string]StoreEntry)
+	return os.Truncate("data/store.log", 0)
 }
 
 func searchInsertPosition(key []byte) int {

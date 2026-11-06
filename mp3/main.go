@@ -19,11 +19,15 @@ type Config struct {
 		Logfile  string `yaml:"logfile"`
 	} `yaml:"nodes"`
 	Replicas    int `yaml:"replicas"`
+	ReadQuorum  int `yaml:"read_quorum"`
 	WriteQuorum int `yaml:"write_quorum"`
 }
 
 func initLogger(hostname string) {
 	logFileName := "machine.log"
+	Replicas = 3
+	ReadQuorum = 2
+	WriteQuorum = 2
 
 	data, err := os.ReadFile("base_config.yaml")
 	if err != nil {
@@ -41,6 +45,9 @@ func initLogger(hostname string) {
 	}
 
 	Replicas = cfg.Replicas
+	if cfg.ReadQuorum > 0 {
+		ReadQuorum = cfg.ReadQuorum
+	}
 	WriteQuorum = cfg.WriteQuorum
 
 	logDir := "mp1-ref"
@@ -70,7 +77,7 @@ func main() {
 
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
 	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
-	HTTPStorePort := flag.String("http-store-port", HTTPStorePort, "HTTP store port")
+	RPCStorePort := flag.String("http-store-port", HTTPStorePort, "HTTP store port")
 	introducerIP := flag.String("introducer-ip", hostname, "introducer IP address")
 
 	flag.Parse()
@@ -78,7 +85,7 @@ func main() {
 	fmt.Printf("gossip UDP port: %s\n", *UDPPort)
 	fmt.Printf("introducer IP: %s\n", *introducerIP)
 	fmt.Printf("client TCP port: %s\n", *cliTCPPort)
-	fmt.Printf("HTTP store port: %s\n", *HTTPStorePort)
+	fmt.Printf("RPC store port: %s\n", *RPCStorePort)
 
 	go initGossipServer(UDPPort)
 
@@ -86,7 +93,7 @@ func main() {
 		selfNode = &Node{
 			IP:        hostname,
 			Port:      *UDPPort,
-			StorePort: *HTTPStorePort,
+			StorePort: *RPCStorePort,
 			Version:   time.Now().Unix(),
 		}
 		localNodeState = NodeJoined
@@ -100,7 +107,7 @@ func main() {
 	go cleanUpLeftMembers()
 
 	rebuildDHTRing()
-	go startServer(*HTTPStorePort)
+	go startRPCServer(*RPCStorePort)
 
-	startCLIServer(introducerIP, &hostname, HTTPStorePort, UDPPort)
+	startCLIServer(introducerIP, &hostname, RPCStorePort, UDPPort)
 }

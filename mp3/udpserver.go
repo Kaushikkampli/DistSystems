@@ -94,6 +94,12 @@ func processUDPMessage(udpMessage UDPMessageRequest) {
 			setDropRate(rate)
 			log.Printf("[DROP_RATE] Set to %v via broadcast\n", rate)
 		}
+	case "CONSISTENCY_MODE":
+		var mode ConsistencyMode
+		if err := json.Unmarshal(udpMessage.Payload, &mode); err == nil {
+			setConsistencyMode(mode)
+			log.Printf("[CONSISTENCY] Set mode to %s via broadcast\n", mode)
+		}
 	default:
 		fmt.Printf("Unknown UDP message type: %s\n", udpMessage.MessageType)
 	}
