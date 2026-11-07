@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"os"
 	"sync"
 )
@@ -45,6 +48,39 @@ func clearKeyStore() error {
 
 	KeyStore = make(map[string]StoreEntry)
 	return os.Truncate("data/store.log", 0)
+}
+
+func loadKeyStoreFromLog() error {
+	file, err := os.Open("data/store.log")
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	loaded := make(map[string]StoreEntry)
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		var entry StoreEntry
+		if err := json.Unmarshal(scanner.Bytes(), &entry); err != nil {
+			return fmt.Errorf("decode store log entry: %w", err)
+		}
+
+		current, exists := loaded[entry.Key]
+		if !exists || isNewerVersion(entry, current) {
+			loaded[entry.Key] = entry
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read store log: %w", err)
+	}
+
+	keyStoreMutex.Lock()
+	KeyStore = loaded
+	keyStoreMutex.Unlock()
+	return nil
 }
 
 func searchInsertPosition(key []byte) int {

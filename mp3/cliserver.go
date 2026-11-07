@@ -156,6 +156,8 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 			switch getConsistencyMode() {
 			case EventualNoRR, EventualRR:
 				value, err = getEventual(key)
+			case Strong:
+				value, err = getStrong(key)
 			default:
 				dhtNode := getNodeForKey(key)
 				value, err = sendGetKeyRequest(dhtNode.node.IP+":"+dhtNode.node.StorePort, key)

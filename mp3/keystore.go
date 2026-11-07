@@ -58,10 +58,10 @@ type eventualReadResult struct {
 	err   error
 }
 
-func getEventual(key string) (StoreEntry, error) {
+func readReplicas(key string, quorum int) ([]eventualReadResult, <-chan eventualReadResult, int, error) {
 	ind := getDHTIndexForKey(key)
 	if ind == -1 {
-		return StoreEntry{}, fmt.Errorf("no DHT nodes available")
+		return nil, nil, 0, fmt.Errorf("no DHT nodes available")
 	}
 
 	results := make(chan eventualReadResult, Replicas)
@@ -74,14 +74,13 @@ func getEventual(key string) (StoreEntry, error) {
 		}()
 	}
 
-	var newest StoreEntry
 	receivedResults := make([]eventualReadResult, 0, Replicas)
 	successes := 0
 	received := 0
 	timer := time.NewTimer(10 * time.Second)
 	defer timer.Stop()
 
-	for received < Replicas {
+	for successes < quorum && received < Replicas {
 		select {
 		case result := <-results:
 			received++
@@ -91,23 +90,81 @@ func getEventual(key string) (StoreEntry, error) {
 				continue
 			}
 			log.Printf("[READ] key=%s response replica=%s version=%s", key, result.node.node.IP, result.entry.Version.Timestamp)
-			if successes == 0 || isNewerVersion(result.entry, newest) {
-				newest = result.entry
-			}
 			successes++
-			if successes >= ReadQuorum {
-				if getConsistencyMode() == EventualRR {
-					go repairEventualReplicas(key, newest, receivedResults, results, Replicas-received)
-				}
-				log.Printf("[READ] key=%s returned version=%s", key, newest.Version.Timestamp)
-				return newest, nil
-			}
 		case <-timer.C:
-			return StoreEntry{}, fmt.Errorf("timeout waiting for GET quorum")
+			return nil, nil, 0, fmt.Errorf("timeout waiting for GET quorum")
 		}
 	}
 
-	return StoreEntry{}, fmt.Errorf("read quorum not met: received %d successful responses", successes)
+	if successes < quorum {
+		return nil, nil, 0, fmt.Errorf("read quorum not met: received %d successful responses", successes)
+	}
+
+	return receivedResults, results, Replicas - received, nil
+}
+
+func getEventual(key string) (StoreEntry, error) {
+	receivedResults, results, remaining, err := readReplicas(key, ReadQuorum)
+	if err != nil {
+		return StoreEntry{}, err
+	}
+
+	newest := newestReadEntry(receivedResults)
+	if getConsistencyMode() == EventualRR {
+		go repairEventualReplicas(key, newest, receivedResults, results, remaining)
+	}
+	log.Printf("[READ] key=%s returned version=%s", key, newest.Version.Timestamp)
+	return newest, nil
+}
+
+func getStrong(key string) (StoreEntry, error) {
+	receivedResults, _, _, err := readReplicas(key, strongQuorum())
+	if err != nil {
+		return StoreEntry{}, err
+	}
+
+	newest := newestReadEntry(receivedResults)
+	if newest.Key == "" {
+		return StoreEntry{}, errnotFound
+	}
+
+	ind := getDHTIndexForKey(key)
+	if ind == -1 {
+		return StoreEntry{}, fmt.Errorf("no DHT nodes available")
+	}
+
+	replicaNodes := make([]DHTNode, Replicas)
+	for i := 0; i < Replicas; i++ {
+		replicaNodes[i] = DHTNodes[(ind+i)%len(DHTNodes)]
+	}
+
+	if _, err := writeReplicas(replicaNodes, newest, strongQuorum()); err != nil {
+		return StoreEntry{}, fmt.Errorf("strong read write-back failed: %w", err)
+	}
+
+	return newest, nil
+}
+
+func newestReadEntry(results []eventualReadResult) StoreEntry {
+	var newest StoreEntry
+	for i, result := range results {
+		if result.err == nil && (i == 0 || isNewerVersion(result.entry, newest)) {
+			newest = result.entry
+		}
+	}
+	return newest
+}
+
+func readHighestVersion(key string) (Version, error) {
+	receivedResults, _, _, err := readReplicas(key, strongQuorum())
+	if err != nil {
+		return Version{}, err
+	}
+	return newestReadEntry(receivedResults).Version, nil
+}
+
+func strongQuorum() int {
+	return Replicas/2 + 1
 }
 
 func repairEventualReplicas(
@@ -170,7 +227,41 @@ func StoreKey(filename string, key string) ([]DHTNode, error) {
 }
 
 func storeStrong(filename string, key string) ([]DHTNode, error) {
-	return storeEventual(filename, key)
+	value, err := fetchBytesFromFile(filename)
+	if err != nil {
+		return nil, err
+	}
+
+	ind := getDHTIndexForKey(key)
+	if ind == -1 {
+		return nil, fmt.Errorf("no DHT nodes available")
+	}
+
+	highest, err := readHighestVersion(key)
+	if err != nil {
+		return nil, err
+	}
+
+	primary := DHTNodes[ind]
+	processID := primary.node.IP + ":" + primary.node.StorePort
+	now := time.Now()
+	if !now.After(highest.Timestamp) {
+		now = highest.Timestamp.Add(time.Nanosecond)
+	}
+
+	replicaNodes := make([]DHTNode, Replicas)
+	for i := 0; i < Replicas; i++ {
+		replicaNodes[i] = DHTNodes[(ind+i)%len(DHTNodes)]
+	}
+
+	return writeReplicas(replicaNodes, StoreEntry{
+		Key:   key,
+		Value: value,
+		Version: Version{
+			Timestamp: now,
+			ProcessId: processID,
+		},
+	}, strongQuorum())
 }
 
 func storeEventual(filename string, key string) ([]DHTNode, error) {
@@ -193,50 +284,58 @@ func storeEventual(filename string, key string) ([]DHTNode, error) {
 		ProcessId: primary.node.IP + ":" + primary.node.StorePort,
 	}
 
-	type putResult struct {
-		dhtNode DHTNode
-		err     error
+	replicaNodes := make([]DHTNode, Replicas)
+	for i := 0; i < Replicas; i++ {
+		replicaNodes[i] = DHTNodes[(ind+i)%len(DHTNodes)]
 	}
 
-	var putResults = make(chan putResult, len(DHTNodes))
+	return writeReplicas(replicaNodes, StoreEntry{
+		Key:     key,
+		Value:   value,
+		Version: v,
+	}, WriteQuorum)
+}
 
-	for i := 0; i < Replicas; i++ {
-		dhtNode := DHTNodes[(ind+i)%len(DHTNodes)]
+func writeReplicas(replicaNodes []DHTNode, entry StoreEntry, quorum int) ([]DHTNode, error) {
+	type writeResult struct {
+		node DHTNode
+		err  error
+	}
 
-		go func() {
-			fmt.Printf("Sending PUT to %s\n", dhtNode.node.IP)
-
-			err := sendPutRequest(dhtNode, StoreEntry{
-				Key:     key,
-				Value:   value,
-				Version: v,
-			})
-			putResults <- putResult{dhtNode: dhtNode, err: err}
-		}()
-
-		fmt.Printf("PUT sent to %s\n", dhtNode.node.IP)
+	results := make(chan writeResult, len(replicaNodes))
+	for _, node := range replicaNodes {
+		go func(node DHTNode) {
+			fmt.Printf("Sending PUT to %s\n", node.node.IP)
+			err := sendPutRequest(node, entry)
+			results <- writeResult{node: node, err: err}
+		}(node)
+		fmt.Printf("PUT sent to %s\n", node.node.IP)
 	}
 
 	acks := 0
 	received := 0
-	ackNodes := make([]DHTNode, 0, Replicas)
+	ackNodes := make([]DHTNode, 0, len(replicaNodes))
+	timer := time.NewTimer(10 * time.Second)
+	defer timer.Stop()
 
 	for {
 		select {
-		case res := <-putResults:
+		case res := <-results:
 			received++
 			if res.err == nil {
 				acks++
-				ackNodes = append(ackNodes, res.dhtNode)
+				ackNodes = append(ackNodes, res.node)
 			}
-		case <-time.After(10 * time.Second):
+		case <-timer.C:
 			fmt.Println("Timeout waiting for PUT acknowledgments.")
 			return nil, fmt.Errorf("timeout waiting for PUT acknowledgments")
 		}
-		if acks >= WriteQuorum || received == Replicas {
+		if acks >= quorum {
 			break
 		}
-
+		if received == len(replicaNodes) {
+			return nil, fmt.Errorf("write quorum not met: received %d successful acknowledgments, need %d", acks, quorum)
+		}
 	}
 	return ackNodes, nil
 }

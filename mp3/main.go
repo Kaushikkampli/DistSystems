@@ -74,6 +74,9 @@ func main() {
 	}
 
 	initLogger(hostname)
+	if err := loadKeyStoreFromLog(); err != nil {
+		log.Fatalf("Error loading key store: %v", err)
+	}
 
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
 	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
