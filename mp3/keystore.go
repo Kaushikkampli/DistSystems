@@ -11,17 +11,6 @@ import (
 
 var logMutex sync.Mutex
 
-// TODO figure out mutiple calls
-// > ls test
-// Error from GET Node wirelessprv-10-193-218-198.near.illinois.edu:5001 : GET request failed with status: 404 Not Found
-// Error from GET Node wirelessprv-10-193-218-198.near.illinois.edu:5001 : GET request failed with status: 404 Not Found
-// key test SHA - '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08':
-// DHT nodes for key 'test':
-// wirelessprv-10-193-218-198.near.illinois.edu:5000 - 16f8968a3d45da63d07d0a7913ecab49c80f1e552cf4c76610c020406c160e15
-// wirelessprv-10-193-218-198.near.illinois.edu:5002 - 9937faa44b77a5f1441960043d79d485b93e9622351b7098521d38a241d0e16b
-
-// >
-
 func fetchDHTNodesWithKey(key string) []DHTNode {
 	var dhts []DHTNode
 	for _, dhtNode := range DHTNodes {
