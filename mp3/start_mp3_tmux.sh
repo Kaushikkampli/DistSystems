@@ -3,7 +3,7 @@ set -euo pipefail
 
 USERNAME="${1:-}"
 START_MP3=false
-SESSION="mp3-cluster"
+SESSION="mp3-cluster-2"
 INTRODUCER="fa26-cs425-8801.cs.illinois.edu"
 
 if [[ -z "$USERNAME" ]]; then
@@ -69,6 +69,15 @@ for index in "${!hosts[@]}"; do
     tmux select-pane -t "$pane_id" -T "$host"
     tmux send-keys -t "$pane_id" "$command" C-m
 done
+
+if [[ "$START_MP3" == true ]]; then
+    sleep 3
+    for index in "${!hosts[@]}"; do
+        if (( index > 0 )); then
+            tmux send-keys -t "${pane_ids[$index]}" "join" C-m
+        fi
+    done
+fi
 
 tmux select-pane -t "${pane_ids[0]}"
 tmux attach-session -t "$SESSION"

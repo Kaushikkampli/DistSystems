@@ -59,7 +59,7 @@ func (s *StorageRPC) Get(request GetKeyRequest, response *StoreEntry) error {
 }
 
 func (s *StorageRPC) MultiPut(request MultiPutRequest, response *bool) error {
-	filename := fmt.Sprintf("data/random%d", request.Index)
+	filename := fmt.Sprintf("data/business_%d.txt", request.Index)
 
 	_, err := StoreKey(filename, request.Key)
 	if err != nil {

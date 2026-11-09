@@ -9,8 +9,17 @@ READER_PANE="1"
 WRITER_VM="fa26-cs425-8801.cs.illinois.edu"
 READER_VM="fa26-cs425-8802.cs.illinois.edu"
 KEY="demo_key_1"
-INPUT_FILE="data/business_1.txt"
-OUTPUT_FILE="demo_key_1_fetched"
+KEYS=("key1" "key2" "key3" "key4" "key5")
+INPUT_FILES=(
+    "data/business_1.txt"
+    "data/business_2.txt"
+    "data/business_3.txt"
+    "data/business_4.txt"
+    "data/business_5.txt"
+)
+CHECK_KEY="${KEYS[0]}"
+CHECK_INPUT_FILE="${INPUT_FILES[0]}"
+OUTPUT_FILE="data/key1-fetched"
 REMOTE_DIR="\$HOME/DistSystems/mp3"
 EXPECTED_HOSTS=(
     "fa26-cs425-8801.cs.illinois.edu"
@@ -69,21 +78,23 @@ echo "Setting all nodes to strong mode from $WRITER_VM..."
 send_cli_command "$WRITER_PANE" "consistency_mode strong"
 sleep 2
 
-echo "Putting '$KEY' from $WRITER_VM using '$INPUT_FILE'..."
-send_cli_command "$WRITER_PANE" "put $KEY $INPUT_FILE"
-sleep 3
+for index in "${!KEYS[@]}"; do
+    echo "Putting '${KEYS[$index]}' from $WRITER_VM using '${INPUT_FILES[$index]}'..."
+    send_cli_command "$WRITER_PANE" "put ${KEYS[$index]} ${INPUT_FILES[$index]}"
+    sleep 3
+done
 
 echo "Inspecting key placement and membership..."
-send_cli_command "$WRITER_PANE" "ls $KEY"
+send_cli_command "$WRITER_PANE" "ls $CHECK_KEY"
 send_cli_command "$WRITER_PANE" "list_mem_ids"
 send_cli_command "$WRITER_PANE" "liststore"
 sleep 2
 
-echo "Getting '$KEY' on different reader VM $READER_VM..."
-send_cli_command "$READER_PANE" "get $KEY $OUTPUT_FILE"
+echo "Getting '$CHECK_KEY' on different reader VM $READER_VM..."
+send_cli_command "$READER_PANE" "get $CHECK_KEY $OUTPUT_FILE"
 sleep 3
 
 echo "Comparing fetched file with the original on $READER_VM..."
-ssh "${SSH_USER}@${READER_VM}" "cd $REMOTE_DIR && diff -u -- '$INPUT_FILE' '$OUTPUT_FILE'"
+ssh "${SSH_USER}@${READER_VM}" "cd $REMOTE_DIR && diff -u -- '$CHECK_INPUT_FILE' '$OUTPUT_FILE'"
 
 echo "Test 1 completed: fetched file matches the input file."
