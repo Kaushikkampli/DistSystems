@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/rpc"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -186,21 +187,21 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 				continue
 			}
 
-		case "getkeyfromreplica":
-			key := parts[3]
-			filename := parts[2]
-
-			if len(parts) != 3 {
+		case "getfromreplica":
+			if len(parts) != 4 {
 				fmt.Println("Usage: getfromreplica <VMaddress> <key> <localfilename>")
 				continue
 			}
 
 			address := parts[1]
+			key := parts[2]
+			filename := parts[3]
 			value, err := sendGetKeyRequest(address, key)
 			if err != nil {
-				fmt.Println("Error sending GET:", err)
 				if err == errnotFound {
-					fmt.Println("Key not found on the specified replica.")
+					fmt.Println("NOT_FOUND")
+				} else {
+					fmt.Println("Error sending GET:", err)
 				}
 				continue
 			}
@@ -210,6 +211,7 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 				fmt.Println("Error writing to file:", err)
 				continue
 			}
+			fmt.Printf("GET_FROM_REPLICA succeeded. Version: %s\n", value.Version.Timestamp)
 			defer file.Close()
 
 			// jsonEntry, err := json.Marshal(value)
@@ -274,6 +276,25 @@ func startCLIServer(introducerIP *string, currentIP *string, HTTPStorePort *stri
 		case "list_mem_ids":
 			for _, dhtnode := range DHTNodes {
 				fmt.Printf("%s - %x\n", dhtnode.node.IP, dhtnode.SHA)
+			}
+		case "liststore":
+			if selfNode == nil {
+				fmt.Println("Local node is not initialized.")
+				continue
+			}
+
+			keyStoreMutex.Lock()
+			keys := make([]string, 0, len(KeyStore))
+			for key := range KeyStore {
+				keys = append(keys, key)
+			}
+			keyStoreMutex.Unlock()
+
+			sort.Strings(keys)
+			fmt.Printf("VM: %s:%s\n", selfNode.IP, selfNode.StorePort)
+			fmt.Printf("Ring ID: %x\n", hashKey(selfNode.IP+":"+selfNode.Port))
+			for _, key := range keys {
+				fmt.Printf("%s - %x\n", key, hashKey(key))
 			}
 		case "consistency_mode":
 			if len(parts) != 2 {

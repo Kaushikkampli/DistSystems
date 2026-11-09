@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Edit these values before the demo.
+SESSION="mp3-cluster"
+SSH_USER="kkampli2"
+WRITER_PANE="0"
+READER_PANE="1"
+WRITER_VM="fa26-cs425-8801.cs.illinois.edu"
+READER_VM="fa26-cs425-8802.cs.illinois.edu"
+KEY="demo_key_1"
+INPUT_FILE="data/business_1.txt"
+OUTPUT_FILE="demo_key_1_fetched"
+REMOTE_DIR="\$HOME/DistSystems/mp3"
+
+if ! command -v tmux >/dev/null 2>&1; then
+    echo "Error: tmux is not installed." >&2
+    exit 1
+fi
+
+if ! tmux has-session -t "$SESSION" 2>/dev/null; then
+    echo "Error: tmux session '$SESSION' is not running." >&2
+    echo "Start it with: ./start_mp3_tmux.sh kkampli2" >&2
+    exit 1
+fi
+
+send_cli_command() {
+    local pane="$1"
+    local command="$2"
+    tmux send-keys -t "$SESSION:mp3.$pane" "$command" C-m
+}
+
+echo "Setting all nodes to strong mode from $WRITER_VM..."
+send_cli_command "$WRITER_PANE" "consistency_mode strong"
+sleep 2
+
+echo "Putting '$KEY' from $WRITER_VM using '$INPUT_FILE'..."
+send_cli_command "$WRITER_PANE" "put $KEY $INPUT_FILE"
+sleep 3
+
+echo "Inspecting key placement and membership..."
+send_cli_command "$WRITER_PANE" "ls $KEY"
+send_cli_command "$WRITER_PANE" "list_mem_ids"
+send_cli_command "$WRITER_PANE" "liststore"
+sleep 2
+
+echo "Getting '$KEY' on different reader VM $READER_VM..."
+send_cli_command "$READER_PANE" "get $KEY $OUTPUT_FILE"
+sleep 3
+
+echo "Comparing fetched file with the original on $READER_VM..."
+ssh "${SSH_USER}@${READER_VM}" "cd $REMOTE_DIR && diff -u -- '$INPUT_FILE' '$OUTPUT_FILE'"
+
+echo "Test 1 completed: fetched file matches the input file."

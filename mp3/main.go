@@ -14,7 +14,10 @@ import (
 )
 
 type Config struct {
-	Nodes []struct {
+	Port           string `yaml:"port"`
+	IntroducerPort string `yaml:"introducer_port"`
+	RPCPort        string `yaml:"rpc_port"`
+	Nodes          []struct {
 		Hostname string `yaml:"hostname"`
 		Logfile  string `yaml:"logfile"`
 	} `yaml:"nodes"`
@@ -36,6 +39,15 @@ func initLogger(hostname string) {
 
 	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err == nil {
+		if cfg.Port != "" {
+			UDPPort = cfg.Port
+		}
+		if cfg.IntroducerPort != "" {
+			IntroducerPort = cfg.IntroducerPort
+		}
+		if cfg.RPCPort != "" {
+			RPCStorePort = cfg.RPCPort
+		}
 		for _, node := range cfg.Nodes {
 			if node.Hostname == hostname || strings.HasPrefix(node.Hostname, hostname) {
 				logFileName = node.Logfile
@@ -80,7 +92,7 @@ func main() {
 
 	cliTCPPort := flag.String("cli-tcp-port", IntroducerPort, "client TCP port")
 	UDPPort := flag.String("gossip-udp-port", UDPPort, "gossip UDP port")
-	RPCStorePort := flag.String("http-store-port", HTTPStorePort, "HTTP store port")
+	RPCStorePort := flag.String("rpc-store-port", RPCStorePort, "RPC store port")
 	introducerIP := flag.String("introducer-ip", hostname, "introducer IP address")
 
 	flag.Parse()

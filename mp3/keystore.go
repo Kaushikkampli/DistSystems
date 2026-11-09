@@ -74,11 +74,15 @@ func readReplicas(key string, quorum int) ([]eventualReadResult, <-chan eventual
 		case result := <-results:
 			received++
 			receivedResults = append(receivedResults, result)
-			if result.err != nil {
+			if result.err != nil && result.err.Error() != errnotFound.Error() {
 				log.Printf("[READ] key=%s replica=%s error=%v", key, result.node.node.IP, result.err)
 				continue
 			}
-			log.Printf("[READ] key=%s response replica=%s version=%s", key, result.node.node.IP, result.entry.Version.Timestamp)
+			if result.err == nil {
+				log.Printf("[READ] key=%s response replica=%s version=%s", key, result.node.node.IP, result.entry.Version.Timestamp)
+			} else {
+				log.Printf("[READ] key=%s response replica=%s status=NOT_FOUND", key, result.node.node.IP)
+			}
 			successes++
 		case <-timer.C:
 			return nil, nil, 0, fmt.Errorf("timeout waiting for GET quorum")
@@ -99,6 +103,9 @@ func getEventual(key string) (StoreEntry, error) {
 	}
 
 	newest := newestReadEntry(receivedResults)
+	if newest.Key == "" {
+		return StoreEntry{}, errnotFound
+	}
 	if getConsistencyMode() == EventualRR {
 		go repairEventualReplicas(key, newest, receivedResults, results, remaining)
 	}
@@ -355,17 +362,6 @@ func logUpdate(record StoreEntry) error {
 
 	if err := file.Sync(); err != nil {
 		fmt.Println("Error writing to log file:", err)
-		return err
-	}
-
-	return nil
-}
-
-func addOrUpdateKey(entry StoreEntry) error {
-	err := logUpdate(entry)
-	setKeyStoreValue(entry.Key, entry)
-	if err != nil {
-		fmt.Println("Error logging update:", err)
 		return err
 	}
 

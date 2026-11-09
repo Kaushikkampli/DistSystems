@@ -19,13 +19,6 @@ func getKeyStoreValue(key string) (StoreEntry, bool) {
 	return entry, exists
 }
 
-func setKeyStoreValue(key string, value StoreEntry) {
-	keyStoreMutex.Lock()
-	defer keyStoreMutex.Unlock()
-
-	KeyStore[key] = value
-}
-
 func storeIfNewer(entry StoreEntry) error {
 	keyStoreMutex.Lock()
 	defer keyStoreMutex.Unlock()

@@ -17,10 +17,10 @@ type IntroducerMessageRequest struct {
 	Node
 }
 
-const (
-	IntroducerPort string = "8000"
-	HTTPStorePort  string = "8080"
-	UDPPort        string = "5000"
+var (
+	IntroducerPort = "8000"
+	RPCStorePort   = "8080"
+	UDPPort        = "5000"
 )
 
 type nodeState string
