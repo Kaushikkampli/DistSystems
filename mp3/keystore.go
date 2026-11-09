@@ -48,6 +48,10 @@ type eventualReadResult struct {
 }
 
 func readReplicas(key string, quorum int) ([]eventualReadResult, <-chan eventualReadResult, int, error) {
+	if len(DHTNodes) == 0 {
+		return nil, nil, 0, fmt.Errorf("no DHT nodes available; wait for membership to initialize")
+	}
+
 	ind := getDHTIndexForKey(key)
 	if ind == -1 {
 		return nil, nil, 0, fmt.Errorf("no DHT nodes available")

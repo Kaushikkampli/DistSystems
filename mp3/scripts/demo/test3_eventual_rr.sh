@@ -73,8 +73,22 @@ send_cli 0 "multiput ($MULTIPUT)"
 sleep 10
 
 echo "Restarting $FAILED_HOST..."
-send_cli "$FAILED_PANE" "cd ~/DistSystems/mp3 && ./mp3 -introducer-ip $INTRODUCER"
-sleep 10
+tmux send-keys -t "$SESSION:mp3.$FAILED_PANE" C-c
+sleep 1
+tmux send-keys -t "$SESSION:mp3.$FAILED_PANE" \
+    "cd ~/DistSystems/mp3 && ./mp3 -introducer-ip $INTRODUCER" C-m
+sleep 3
+send_cli "$FAILED_PANE" "join"
+echo "Waiting for $FAILED_HOST to rejoin and initialize..."
+while true; do
+    send_cli 0 "list_mem"
+    sleep 2
+    membership="$(tmux capture-pane -p -S -200 -t "$SESSION:mp3.0")"
+    if grep -Fq "$FAILED_HOST" <<<"$membership"; then
+        break
+    fi
+done
+sleep 3
 send_cli "$FAILED_PANE" \
     "getfromreplica ${FAILED_HOST}:8080 $KEY data/recovered_${FAILED_HOST##*-}"
 sleep 3
