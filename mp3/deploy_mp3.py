@@ -29,11 +29,7 @@ EXCLUDES = [
     "--exclude",
     "data/random*",
     "--exclude",
-    "data/store.log",
-    "--exclude",
     "data/test",
-    "--exclude",
-    "mp1-ref/",
 ]
 
 
