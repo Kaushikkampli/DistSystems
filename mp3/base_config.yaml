@@ -2,9 +2,9 @@ introducer: fa26-cs425-8801.cs.illinois.edu
 port: "5000"
 introducer_port: "8000"
 rpc_port: "8080"
-replicas: 3
-read_quorum: 2
-write_quorum: 2
+replicas: 5
+read_quorum: 3
+write_quorum: 3
 
 nodes:
   - hostname: fa26-cs425-8801.cs.illinois.edu

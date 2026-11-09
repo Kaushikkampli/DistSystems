@@ -12,6 +12,18 @@ KEY="demo_key_1"
 INPUT_FILE="data/business_1.txt"
 OUTPUT_FILE="demo_key_1_fetched"
 REMOTE_DIR="\$HOME/DistSystems/mp3"
+EXPECTED_HOSTS=(
+    "fa26-cs425-8801.cs.illinois.edu"
+    "fa26-cs425-8802.cs.illinois.edu"
+    "fa26-cs425-8803.cs.illinois.edu"
+    "fa26-cs425-8804.cs.illinois.edu"
+    "fa26-cs425-8805.cs.illinois.edu"
+    "fa26-cs425-8806.cs.illinois.edu"
+    "fa26-cs425-8807.cs.illinois.edu"
+    "fa26-cs425-8808.cs.illinois.edu"
+    "fa26-cs425-8809.cs.illinois.edu"
+    "fa26-cs425-8810.cs.illinois.edu"
+)
 
 if ! command -v tmux >/dev/null 2>&1; then
     echo "Error: tmux is not installed." >&2
@@ -29,6 +41,29 @@ send_cli_command() {
     local command="$2"
     tmux send-keys -t "$SESSION:mp3.$pane" "$command" C-m
 }
+
+echo "Waiting for all ${#EXPECTED_HOSTS[@]} nodes to join..."
+send_cli_command "$WRITER_PANE" "list_mem"
+for attempt in {1..15}; do
+    membership="$(tmux capture-pane -p -t "$SESSION:mp3.$WRITER_PANE" -S -200)"
+    all_present=true
+    for host in "${EXPECTED_HOSTS[@]}"; do
+        if ! grep -Fq "$host" <<<"$membership"; then
+            all_present=false
+            break
+        fi
+    done
+    if [[ "$all_present" == true ]]; then
+        echo "All nodes are members."
+        break
+    fi
+    if (( attempt == 15 )); then
+        echo "Error: not all expected nodes are present in membership." >&2
+        printf '%s\n' "$membership" >&2
+        exit 1
+    fi
+    sleep 2
+done
 
 echo "Setting all nodes to strong mode from $WRITER_VM..."
 send_cli_command "$WRITER_PANE" "consistency_mode strong"

@@ -86,6 +86,9 @@ func main() {
 	}
 
 	initLogger(hostname)
+	if err := ensureStorage(); err != nil {
+		log.Fatalf("Error initializing storage: %v", err)
+	}
 	if err := loadKeyStoreFromLog(); err != nil {
 		log.Fatalf("Error loading key store: %v", err)
 	}

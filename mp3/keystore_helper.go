@@ -5,11 +5,24 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"sync"
 )
 
 var keyStoreMutex sync.Mutex
+
+func ensureStorage() error {
+	if err := os.MkdirAll("data", 0755); err != nil {
+		return fmt.Errorf("create data directory: %w", err)
+	}
+
+	file, err := os.OpenFile("data/store.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return fmt.Errorf("create store log: %w", err)
+	}
+	return file.Close()
+}
 
 func getKeyStoreValue(key string) (StoreEntry, bool) {
 	keyStoreMutex.Lock()
@@ -32,6 +45,7 @@ func storeIfNewer(entry StoreEntry) error {
 		return err
 	}
 	KeyStore[entry.Key] = entry
+	log.Printf("[STORE] key=%s version=%s", entry.Key, entry.Version.Timestamp)
 	return nil
 }
 
