@@ -1,0 +1,21 @@
+nodes:
+  - hostname: fa26-cs425-8801.cs.illinois.edu
+    logfile: machine.1.log
+  - hostname: fa26-cs425-8802.cs.illinois.edu
+    logfile: machine.2.log
+  - hostname: fa26-cs425-8803.cs.illinois.edu
+    logfile: machine.3.log
+  - hostname: fa26-cs425-8804.cs.illinois.edu
+    logfile: machine.4.log
+  - hostname: fa26-cs425-8805.cs.illinois.edu
+    logfile: machine.5.log
+  - hostname: fa26-cs425-8806.cs.illinois.edu
+    logfile: machine.6.log
+  - hostname: fa26-cs425-8807.cs.illinois.edu
+    logfile: machine.7.log
+  - hostname: fa26-cs425-8808.cs.illinois.edu
+    logfile: machine.8.log
+  - hostname: fa26-cs425-8809.cs.illinois.edu
+    logfile: machine.9.log
+  - hostname: fa26-cs425-8810.cs.illinois.edu
+    logfile: machine.10.log
