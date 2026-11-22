@@ -1,0 +1,66 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"strconv"
+)
+
+type inputCommand struct {
+	Stages         int
+	TasksPerStage  int
+	StageOps       []string
+	StageArgs      []string
+	InputFile      string
+	DKVSOutputFile string
+}
+
+func main() {
+	fmt.Println("I am the client!")
+
+	args := os.Args[1:]
+
+	if len(args) < 2 {
+		fmt.Println("Usage: client <config_file>")
+		os.Exit(1)
+	}
+
+	stages, err := strconv.Atoi(args[0])
+	if err != nil {
+		fmt.Println("Error parsing stages:", err)
+		os.Exit(1)
+	}
+	tasks_per_stage, err := strconv.Atoi(args[1])
+	if err != nil {
+		fmt.Println("Error parsing tasks per stage:", err)
+		os.Exit(1)
+	}
+
+	ind := 2
+	stage_ops := make([]string, stages)
+	stage_args := make([]string, stages)
+
+	for i := 0; i < stages; i++ {
+		stage_ops[i] = args[ind]
+		stage_args[i] = args[ind+1]
+		ind += 2
+	}
+
+	input_file := args[ind]
+	ind += 1
+
+	dkvs_dest_file := args[ind]
+	ind += 1
+
+	input := inputCommand{
+		Stages:         stages,
+		TasksPerStage:  tasks_per_stage,
+		StageOps:       stage_ops,
+		StageArgs:      stage_args,
+		InputFile:      input_file,
+		DKVSOutputFile: dkvs_dest_file,
+	}
+
+	log.Printf("Parsed input command: %+v\n", input)
+}

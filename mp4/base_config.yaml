@@ -1,3 +1,5 @@
+leader_port: 9000
+
 nodes:
   - hostname: fa26-cs425-8801.cs.illinois.edu
     logfile: machine.1.log
