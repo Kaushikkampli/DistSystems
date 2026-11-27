@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"uuid"
 
 	pb "rainstorm/proto"
 
@@ -21,6 +22,7 @@ type Node struct {
 type LeaderConfig struct {
 	LeaderPort int    `yaml:"leader_port"`
 	SourcePort int    `yaml:"source_port"`
+	WorkerPort int    `yaml:"worker_port"`
 	Nodes      []Node `yaml:"nodes"`
 }
 
@@ -67,14 +69,39 @@ func main() {
 func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.RunResponse, error) {
 	log.Printf("Received SubmitRun request: %+v\n", req)
 
+	runID := uuid.New().String()
+
 	conn, err := grpc.NewClient(fmt.Sprintf(":%d", s.leaderConfig.SourcePort), grpc.WithInsecure())
 	if err != nil {
 		return nil, err
 	}
 	sourceClient := pb.NewSourceServiceClient(conn)
 
+	conn, err = grpc.NewClient(fmt.Sprintf(":%d", s.leaderConfig.WorkerPort), grpc.WithInsecure())
+	if err != nil {
+		return nil, err
+	}
+	workerClient := pb.NewWorkerServiceClient(conn)
+
+	taskIDs := make([]*pb.TaskAddress, req.TasksPerStage)
+
+	for i := 0; i < int(req.TasksPerStage); i++ {
+		startTaskResp, err := workerClient.StartTask(ctx, &pb.StartTaskRequest{
+			RunId:      runID,
+			StageId:    1,
+			Executable: req.StageOps[0].Operation,
+			Args:       req.StageOps[0].Args,
+		})
+		if err != nil {
+			return nil, err
+		}
+		taskIDs[i] = startTaskResp.Task
+	}
+
 	sourceReq := &pb.ProduceRequest{
-		InputFile: req.InputFile,
+		RunId:       runID,
+		InputFile:   req.InputFile,
+		Stage1Tasks: taskIDs,
 	}
 
 	_, err = sourceClient.Produce(ctx, sourceReq)
@@ -86,7 +113,7 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 
 	return &pb.RunResponse{
 		Accepted: true,
-		RunId:    "run-12345",
+		RunId:    runID,
 		Message:  "Run accepted and scheduled.",
 	}, nil
 }

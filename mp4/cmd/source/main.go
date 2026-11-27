@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	pb "rainstorm/proto"
@@ -53,6 +54,7 @@ func main() {
 
 func (s *Source) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.ProduceResponse, error) {
 	// Implementation for producing tuples
+	log.Printf("Received Produce request: %+v\n", req)
 	produceTuples(req.InputFile)
 	return &pb.ProduceResponse{Accepted: true}, nil
 }
