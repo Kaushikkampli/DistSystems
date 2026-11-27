@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net"
@@ -19,11 +20,13 @@ type Node struct {
 
 type LeaderConfig struct {
 	LeaderPort int    `yaml:"leader_port"`
+	SourcePort int    `yaml:"source_port"`
 	Nodes      []Node `yaml:"nodes"`
 }
 
 type LeaderService struct {
 	pb.UnimplementedLeaderServiceServer
+	leaderConfig LeaderConfig
 }
 
 func main() {
@@ -47,16 +50,43 @@ func main() {
 	grpcServer := grpc.NewServer()
 
 	// Register the leader service with the gRPC server
-	pb.RegisterLeaderServiceServer(grpcServer, &LeaderService{})
+	pb.RegisterLeaderServiceServer(grpcServer, &LeaderService{leaderConfig: config})
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", config.LeaderPort))
 	if err != nil {
 		panic(err)
 	}
 
+	log.Printf("Leader server listening on port %d\n", config.LeaderPort)
+
 	if err := grpcServer.Serve(lis); err != nil {
 		panic(err)
 	}
+}
 
-	log.Printf("Leader server listening on port %d\n", config.LeaderPort)
+func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.RunResponse, error) {
+	log.Printf("Received SubmitRun request: %+v\n", req)
+
+	conn, err := grpc.NewClient(fmt.Sprintf(":%d", s.leaderConfig.SourcePort), grpc.WithInsecure())
+	if err != nil {
+		return nil, err
+	}
+	sourceClient := pb.NewSourceServiceClient(conn)
+
+	sourceReq := &pb.ProduceRequest{
+		InputFile: req.InputFile,
+	}
+
+	_, err = sourceClient.Produce(ctx, sourceReq)
+	if err != nil {
+		return nil, err
+	}
+
+	log.Printf("Run submitted successfully for input file: %s\n", req.InputFile)
+
+	return &pb.RunResponse{
+		Accepted: true,
+		RunId:    "run-12345",
+		Message:  "Run accepted and scheduled.",
+	}, nil
 }

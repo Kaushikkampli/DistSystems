@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
+	pb "rainstorm/proto"
 	"strconv"
+
+	"google.golang.org/grpc"
 )
 
 type inputCommand struct {
@@ -18,7 +22,6 @@ type inputCommand struct {
 
 func main() {
 	fmt.Println("I am the client!")
-
 	args := os.Args[1:]
 
 	if len(args) < 2 {
@@ -62,5 +65,37 @@ func main() {
 		DKVSOutputFile: dkvs_dest_file,
 	}
 
+	operations := make([]*pb.StageOperation, len(stage_ops))
+	for i := 0; i < stages; i++ {
+		operations[i] = &pb.StageOperation{
+			Operation: stage_ops[i],
+			Args:      []string{stage_args[i]},
+		}
+	}
+
 	log.Printf("Parsed input command: %+v\n", input)
+
+	conn, err := grpc.NewClient("localhost:9000", grpc.WithInsecure())
+	if err != nil {
+		log.Fatalf("Failed to create gRPC connection: %v", err)
+	}
+
+	defer conn.Close()
+
+	leaderClient := pb.NewLeaderServiceClient(conn)
+
+	runRequest := &pb.RunRequest{
+		NumStages:     int32(input.Stages),
+		TasksPerStage: int32(input.TasksPerStage),
+		InputFile:     input.InputFile,
+		OutputFile:    input.DKVSOutputFile,
+		StageOps:      operations,
+	}
+
+	resp, err := leaderClient.SubmitRun(context.Background(), runRequest)
+	if err != nil {
+		log.Fatalf("Failed to submit run: %v", err)
+	}
+
+	log.Printf("Response: %+v\n", resp)
 }

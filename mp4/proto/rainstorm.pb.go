@@ -21,6 +21,94 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ProduceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InputFile     string                 `protobuf:"bytes,1,opt,name=input_file,json=inputFile,proto3" json:"input_file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProduceRequest) Reset() {
+	*x = ProduceRequest{}
+	mi := &file_proto_rainstorm_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProduceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProduceRequest) ProtoMessage() {}
+
+func (x *ProduceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rainstorm_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProduceRequest.ProtoReflect.Descriptor instead.
+func (*ProduceRequest) Descriptor() ([]byte, []int) {
+	return file_proto_rainstorm_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ProduceRequest) GetInputFile() string {
+	if x != nil {
+		return x.InputFile
+	}
+	return ""
+}
+
+type ProduceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProduceResponse) Reset() {
+	*x = ProduceResponse{}
+	mi := &file_proto_rainstorm_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProduceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProduceResponse) ProtoMessage() {}
+
+func (x *ProduceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rainstorm_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProduceResponse.ProtoReflect.Descriptor instead.
+func (*ProduceResponse) Descriptor() ([]byte, []int) {
+	return file_proto_rainstorm_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ProduceResponse) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
 type RunRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NumStages     int32                  `protobuf:"varint,1,opt,name=num_stages,json=numStages,proto3" json:"num_stages,omitempty"`
@@ -29,13 +117,14 @@ type RunRequest struct {
 	OutputFile    string                 `protobuf:"bytes,4,opt,name=output_file,json=outputFile,proto3" json:"output_file,omitempty"`
 	ExactlyOnce   bool                   `protobuf:"varint,5,opt,name=exactly_once,json=exactlyOnce,proto3" json:"exactly_once,omitempty"`
 	Autoscaling   bool                   `protobuf:"varint,6,opt,name=autoscaling,proto3" json:"autoscaling,omitempty"`
+	StageOps      []*StageOperation      `protobuf:"bytes,7,rep,name=stage_ops,json=stageOps,proto3" json:"stage_ops,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunRequest) Reset() {
 	*x = RunRequest{}
-	mi := &file_proto_rainstorm_proto_msgTypes[0]
+	mi := &file_proto_rainstorm_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +136,7 @@ func (x *RunRequest) String() string {
 func (*RunRequest) ProtoMessage() {}
 
 func (x *RunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rainstorm_proto_msgTypes[0]
+	mi := &file_proto_rainstorm_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +149,7 @@ func (x *RunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunRequest.ProtoReflect.Descriptor instead.
 func (*RunRequest) Descriptor() ([]byte, []int) {
-	return file_proto_rainstorm_proto_rawDescGZIP(), []int{0}
+	return file_proto_rainstorm_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *RunRequest) GetNumStages() int32 {
@@ -105,6 +194,65 @@ func (x *RunRequest) GetAutoscaling() bool {
 	return false
 }
 
+func (x *RunRequest) GetStageOps() []*StageOperation {
+	if x != nil {
+		return x.StageOps
+	}
+	return nil
+}
+
+type StageOperation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Operation     string                 `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
+	Args          []string               `protobuf:"bytes,2,rep,name=args,proto3" json:"args,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StageOperation) Reset() {
+	*x = StageOperation{}
+	mi := &file_proto_rainstorm_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StageOperation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StageOperation) ProtoMessage() {}
+
+func (x *StageOperation) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_rainstorm_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StageOperation.ProtoReflect.Descriptor instead.
+func (*StageOperation) Descriptor() ([]byte, []int) {
+	return file_proto_rainstorm_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StageOperation) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *StageOperation) GetArgs() []string {
+	if x != nil {
+		return x.Args
+	}
+	return nil
+}
+
 type RunResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
@@ -116,7 +264,7 @@ type RunResponse struct {
 
 func (x *RunResponse) Reset() {
 	*x = RunResponse{}
-	mi := &file_proto_rainstorm_proto_msgTypes[1]
+	mi := &file_proto_rainstorm_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -128,7 +276,7 @@ func (x *RunResponse) String() string {
 func (*RunResponse) ProtoMessage() {}
 
 func (x *RunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_rainstorm_proto_msgTypes[1]
+	mi := &file_proto_rainstorm_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -141,7 +289,7 @@ func (x *RunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunResponse.ProtoReflect.Descriptor instead.
 func (*RunResponse) Descriptor() ([]byte, []int) {
-	return file_proto_rainstorm_proto_rawDescGZIP(), []int{1}
+	return file_proto_rainstorm_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RunResponse) GetAccepted() bool {
@@ -169,7 +317,12 @@ var File_proto_rainstorm_proto protoreflect.FileDescriptor
 
 const file_proto_rainstorm_proto_rawDesc = "" +
 	"\n" +
-	"\x15proto/rainstorm.proto\x12\trainstorm\"\xd8\x01\n" +
+	"\x15proto/rainstorm.proto\x12\trainstorm\"/\n" +
+	"\x0eProduceRequest\x12\x1d\n" +
+	"\n" +
+	"input_file\x18\x01 \x01(\tR\tinputFile\"-\n" +
+	"\x0fProduceResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"\x90\x02\n" +
 	"\n" +
 	"RunRequest\x12\x1d\n" +
 	"\n" +
@@ -180,13 +333,19 @@ const file_proto_rainstorm_proto_rawDesc = "" +
 	"\voutput_file\x18\x04 \x01(\tR\n" +
 	"outputFile\x12!\n" +
 	"\fexactly_once\x18\x05 \x01(\bR\vexactlyOnce\x12 \n" +
-	"\vautoscaling\x18\x06 \x01(\bR\vautoscaling\"Z\n" +
+	"\vautoscaling\x18\x06 \x01(\bR\vautoscaling\x126\n" +
+	"\tstage_ops\x18\a \x03(\v2\x19.rainstorm.StageOperationR\bstageOps\"B\n" +
+	"\x0eStageOperation\x12\x1c\n" +
+	"\toperation\x18\x01 \x01(\tR\toperation\x12\x12\n" +
+	"\x04args\x18\x02 \x03(\tR\x04args\"Z\n" +
 	"\vRunResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage2K\n" +
 	"\rLeaderService\x12:\n" +
-	"\tSubmitRun\x12\x15.rainstorm.RunRequest\x1a\x16.rainstorm.RunResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\tSubmitRun\x12\x15.rainstorm.RunRequest\x1a\x16.rainstorm.RunResponse2Q\n" +
+	"\rSourceService\x12@\n" +
+	"\aProduce\x12\x19.rainstorm.ProduceRequest\x1a\x1a.rainstorm.ProduceResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_rainstorm_proto_rawDescOnce sync.Once
@@ -200,19 +359,25 @@ func file_proto_rainstorm_proto_rawDescGZIP() []byte {
 	return file_proto_rainstorm_proto_rawDescData
 }
 
-var file_proto_rainstorm_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_rainstorm_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_proto_rainstorm_proto_goTypes = []any{
-	(*RunRequest)(nil),  // 0: rainstorm.RunRequest
-	(*RunResponse)(nil), // 1: rainstorm.RunResponse
+	(*ProduceRequest)(nil),  // 0: rainstorm.ProduceRequest
+	(*ProduceResponse)(nil), // 1: rainstorm.ProduceResponse
+	(*RunRequest)(nil),      // 2: rainstorm.RunRequest
+	(*StageOperation)(nil),  // 3: rainstorm.StageOperation
+	(*RunResponse)(nil),     // 4: rainstorm.RunResponse
 }
 var file_proto_rainstorm_proto_depIdxs = []int32{
-	0, // 0: rainstorm.LeaderService.SubmitRun:input_type -> rainstorm.RunRequest
-	1, // 1: rainstorm.LeaderService.SubmitRun:output_type -> rainstorm.RunResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: rainstorm.RunRequest.stage_ops:type_name -> rainstorm.StageOperation
+	2, // 1: rainstorm.LeaderService.SubmitRun:input_type -> rainstorm.RunRequest
+	0, // 2: rainstorm.SourceService.Produce:input_type -> rainstorm.ProduceRequest
+	4, // 3: rainstorm.LeaderService.SubmitRun:output_type -> rainstorm.RunResponse
+	1, // 4: rainstorm.SourceService.Produce:output_type -> rainstorm.ProduceResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_proto_rainstorm_proto_init() }
@@ -226,9 +391,9 @@ func file_proto_rainstorm_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_rainstorm_proto_rawDesc), len(file_proto_rainstorm_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_proto_rainstorm_proto_goTypes,
 		DependencyIndexes: file_proto_rainstorm_proto_depIdxs,

@@ -1,10 +1,58 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"net"
+	"os"
+	pb "rainstorm/proto"
+
+	"google.golang.org/grpc"
+	"gopkg.in/yaml.v3"
 )
+
+type Source struct {
+	pb.UnimplementedSourceServiceServer
+}
+
+type SourceConfig struct {
+	SourcePort int `yaml:"source_port"`
+}
 
 func main() {
 	fmt.Println("I am the source!")
-	produceTuples("/Users/kaushik/Code/DistSystems/mp4/cmd/source/sample/input.txt")
+
+	grpcServer := grpc.NewServer()
+	sourceService := &Source{}
+
+	pb.RegisterSourceServiceServer(grpcServer, sourceService)
+
+	baseConfigFile, err := os.Open("base_config.yaml")
+	if err != nil {
+		panic(err)
+	}
+	defer baseConfigFile.Close()
+
+	var config SourceConfig
+	err = yaml.NewDecoder(baseConfigFile).Decode(&config)
+	if err != nil {
+		panic(err)
+	}
+
+	tcpListener, err := net.Listen("tcp", fmt.Sprintf(":%d", config.SourcePort))
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println("Source server listening on port", config.SourcePort)
+
+	if err := grpcServer.Serve(tcpListener); err != nil {
+		panic(err)
+	}
+}
+
+func (s *Source) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.ProduceResponse, error) {
+	// Implementation for producing tuples
+	produceTuples(req.InputFile)
+	return &pb.ProduceResponse{Accepted: true}, nil
 }
