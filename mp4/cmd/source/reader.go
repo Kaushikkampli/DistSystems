@@ -2,13 +2,16 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"log"
 	"os"
 	"rainstorm/internal/helper"
 	"rainstorm/internal/types"
+	pb "rainstorm/proto"
+	"strconv"
 )
 
-func produceTuples(inputFile string) {
+func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.TaskServiceClient) {
 
 	file, err := os.OpenFile(inputFile, os.O_RDONLY, 0644)
 	if err != nil {
@@ -21,6 +24,8 @@ func produceTuples(inputFile string) {
 
 	scanner := bufio.NewScanner(file)
 	lineNumber := 0
+
+	numTasks := len(taskClients)
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -35,6 +40,23 @@ func produceTuples(inputFile string) {
 
 		// Send the tuple to the downstream worker / task
 		log.Printf("Produced tuple: %+v\n", tuple)
+
+		client := taskClients[lineNumber%numTasks]
+
+		_, err = client.ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
+			RunId:   req.RunId,
+			StageId: int32(1),
+			TaskId:  req.Stage1Tasks[lineNumber%numTasks].TaskId,
+			Tuple: &pb.Tuple{
+				MsgID: tuple.MsgID,
+				Key:   strconv.Itoa(tuple.LineNumber),
+				Value: tuple.Value,
+			},
+		})
+		if err != nil {
+			log.Printf("failed to send tuple to task: %v", err)
+			continue
+		}
 	}
 
 	if err := scanner.Err(); err != nil {

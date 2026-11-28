@@ -17,7 +17,8 @@ type Source struct {
 }
 
 type SourceConfig struct {
-	SourcePort int `yaml:"source_port"`
+	SourcePort   int `yaml:"source_port"`
+	WorkerClient pb.WorkerServiceClient
 }
 
 func main() {
@@ -55,6 +56,19 @@ func main() {
 func (s *Source) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.ProduceResponse, error) {
 	// Implementation for producing tuples
 	log.Printf("Received Produce request: %+v\n", req)
-	produceTuples(req.InputFile)
+
+	taskClients := make([]pb.TaskServiceClient, len(req.Stage1Tasks))
+	for i, task := range req.Stage1Tasks {
+		conn, err := grpc.Dial(fmt.Sprintf("%s:%d", task.Ip, task.Port), grpc.WithInsecure())
+		if err != nil {
+			log.Printf("failed to dial gRPC: %v", err)
+			return nil, err
+		}
+		taskClient := pb.NewTaskServiceClient(conn)
+		taskClients[i] = taskClient
+	}
+
+	produceTuples(req.InputFile, req, taskClients)
+
 	return &pb.ProduceResponse{Accepted: true}, nil
 }

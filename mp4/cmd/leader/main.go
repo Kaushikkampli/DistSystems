@@ -20,10 +20,12 @@ type Node struct {
 }
 
 type LeaderConfig struct {
-	LeaderPort int    `yaml:"leader_port"`
-	SourcePort int    `yaml:"source_port"`
-	WorkerPort int    `yaml:"worker_port"`
-	Nodes      []Node `yaml:"nodes"`
+	LeaderPort   int    `yaml:"leader_port"`
+	SourcePort   int    `yaml:"source_port"`
+	WorkerPort   int    `yaml:"worker_port"`
+	Nodes        []Node `yaml:"nodes"`
+	SourceClient pb.SourceServiceClient
+	WorkerClient pb.WorkerServiceClient
 }
 
 type LeaderService struct {
@@ -48,11 +50,27 @@ func main() {
 	}
 
 	fmt.Printf("Parsed config: %+v\n", config)
+	leader := &LeaderService{leaderConfig: config}
+
+	conn, err := grpc.NewClient(fmt.Sprintf(":%d", config.SourcePort), grpc.WithInsecure())
+	if err != nil {
+		panic(err)
+	}
+	sourceClient := pb.NewSourceServiceClient(conn)
+
+	conn, err = grpc.NewClient(fmt.Sprintf(":%d", config.WorkerPort), grpc.WithInsecure())
+	if err != nil {
+		panic(err)
+	}
+
+	workerClient := pb.NewWorkerServiceClient(conn)
+	leader.leaderConfig.SourceClient = sourceClient
+	leader.leaderConfig.WorkerClient = workerClient
 
 	grpcServer := grpc.NewServer()
 
 	// Register the leader service with the gRPC server
-	pb.RegisterLeaderServiceServer(grpcServer, &LeaderService{leaderConfig: config})
+	pb.RegisterLeaderServiceServer(grpcServer, leader)
 
 	lis, err := net.Listen("tcp", fmt.Sprintf(":%d", config.LeaderPort))
 	if err != nil {
@@ -71,22 +89,10 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 
 	runID := uuid.New().String()
 
-	conn, err := grpc.NewClient(fmt.Sprintf(":%d", s.leaderConfig.SourcePort), grpc.WithInsecure())
-	if err != nil {
-		return nil, err
-	}
-	sourceClient := pb.NewSourceServiceClient(conn)
-
-	conn, err = grpc.NewClient(fmt.Sprintf(":%d", s.leaderConfig.WorkerPort), grpc.WithInsecure())
-	if err != nil {
-		return nil, err
-	}
-	workerClient := pb.NewWorkerServiceClient(conn)
-
 	taskIDs := make([]*pb.TaskAddress, req.TasksPerStage)
 
 	for i := 0; i < int(req.TasksPerStage); i++ {
-		startTaskResp, err := workerClient.StartTask(ctx, &pb.StartTaskRequest{
+		startTaskResp, err := s.leaderConfig.WorkerClient.StartTask(ctx, &pb.StartTaskRequest{
 			RunId:      runID,
 			StageId:    1,
 			Executable: req.StageOps[0].Operation,
@@ -104,7 +110,7 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 		Stage1Tasks: taskIDs,
 	}
 
-	_, err = sourceClient.Produce(ctx, sourceReq)
+	_, err := s.leaderConfig.SourceClient.Produce(ctx, sourceReq)
 	if err != nil {
 		return nil, err
 	}

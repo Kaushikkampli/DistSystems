@@ -19,7 +19,8 @@ import (
 
 type Worker struct {
 	pb.UnimplementedWorkerServiceServer
-	Tasks map[types.TaskKey]*types.Task
+	Tasks        map[types.TaskKey]*types.Task
+	WorkerConfig WorkerConfig
 }
 
 type WorkerConfig struct {
@@ -47,7 +48,8 @@ func main() {
 	}
 
 	worker := &Worker{
-		Tasks: make(map[types.TaskKey]*types.Task),
+		Tasks:        make(map[types.TaskKey]*types.Task),
+		WorkerConfig: config,
 	}
 	grpcServer := grpc.NewServer()
 	pb.RegisterWorkerServiceServer(grpcServer, worker)
@@ -81,10 +83,26 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 		WriteMu: sync.Mutex{},
 	}
 
+	port, err := StartServerForTask(&Task{
+		TaskID: taskKey.TaskID,
+		Cmd:    cmd,
+		Stdin:  inpipe,
+		Stdout: outpipe,
+	})
+	if err != nil {
+		log.Printf("Error starting gRPC server for task: %v\n", err)
+		return nil, err
+	}
+
 	log.Printf("Started operator: %+v\n", cmd)
 	return &pb.StartTaskResponse{
 		Accepted: true,
-		TaskId:   taskKey.TaskID,
+		Task: &pb.TaskAddress{
+			Ip:     "localhost",
+			Port:   int32(port),
+			TaskId: taskKey.TaskID,
+		},
+		TaskId: taskKey.TaskID,
 	}, nil
 }
 

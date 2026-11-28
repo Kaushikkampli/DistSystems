@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package rainstorm;
+
+option go_package = "rainstorm/proto;proto";
+
+import "proto/common.proto";
+
+service SourceService {
+    rpc Produce(ProduceRequest) returns (ProduceResponse);
+}
+
+message ProduceRequest {
+    string run_id = 1;
+    string input_file = 2;
+    repeated TaskAddress stage1_tasks = 3;
+}
+
+message ProduceResponse {
+    bool accepted = 1;
+}

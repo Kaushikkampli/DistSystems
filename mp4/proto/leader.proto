@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package rainstorm;
+
+option go_package = "rainstorm/proto;proto";
+
+service LeaderService {
+    rpc SubmitRun(RunRequest) returns (RunResponse);
+}
+
+message RunRequest {
+    int32 num_stages = 1;
+    int32 tasks_per_stage = 2;
+    string input_file = 3;
+    string output_file = 4;
+    bool exactly_once = 5;
+    bool autoscaling = 6;
+    repeated StageOperation stage_ops = 7;
+}
+
+message StageOperation {
+    string operation = 1;
+    repeated string args = 2;
+}
+
+message RunResponse {
+    bool accepted = 1;
+    string run_id = 2;
+    string message = 3;
+}

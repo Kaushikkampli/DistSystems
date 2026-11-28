@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package rainstorm;
+
+import "proto/common.proto";
+
+option go_package = "rainstorm/proto;proto";
+
+service TaskService {
+    rpc ConsumeTuple(ConsumeTupleRequest) returns (ConsumeTupleResponse);
+}
+
+message ConsumeTupleRequest {
+    string run_id = 1;
+    int32 stage_id = 2;
+    string task_id = 3;
+    Tuple tuple = 4;
+}
+
+message ConsumeTupleResponse {
+    bool accepted = 1;
+}
