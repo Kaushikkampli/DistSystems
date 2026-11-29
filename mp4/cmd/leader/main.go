@@ -38,7 +38,7 @@ type LeaderConfig struct {
 
 type LeaderService struct {
 	pb.UnimplementedLeaderServiceServer
-	leaderConfig LeaderConfig
+	leaderConfig *LeaderConfig
 }
 
 func main() {
@@ -51,13 +51,12 @@ func main() {
 	defer file.Close()
 
 	// Read the file and parse the YAML
-	var config LeaderConfig
+	var config *LeaderConfig
 	decoder := yaml.NewDecoder(file)
 	if err := decoder.Decode(&config); err != nil {
 		panic(err)
 	}
 
-	fmt.Printf("Parsed config: %+v\n", config)
 	leader := &LeaderService{leaderConfig: config}
 
 	sourceAddr := fmt.Sprintf("%s:%d", config.SourceHost, config.SourcePort)
@@ -78,6 +77,8 @@ func main() {
 			Client: pb.NewWorkerServiceClient(conn),
 		})
 	}
+
+	fmt.Printf("Parsed config: %+v\n", config)
 
 	grpcServer := grpc.NewServer()
 
@@ -105,28 +106,46 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 		return nil, fmt.Errorf("no workers configured")
 	}
 
-	taskIDs := make([]*pb.TaskAddress, req.TasksPerStage)
+	nStages := len(req.StageOps)
+	if nStages == 0 {
+		return nil, fmt.Errorf("no stage operations specified")
+	}
+	if req.TasksPerStage <= 0 {
+		return nil, fmt.Errorf("tasks_per_stage must be positive")
+	}
 
-	for i := 0; i < int(req.TasksPerStage); i++ {
-		worker := s.leaderConfig.Workers[i%len(s.leaderConfig.Workers)]
-		startTaskResp, err := worker.Client.StartTask(ctx, &pb.StartTaskRequest{
-			RunId:      runID,
-			StageId:    1,
-			Executable: req.StageOps[0].Operation,
-			Args:       req.StageOps[0].Args,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("failed to start task on worker %s: %w", worker.Host, err)
+	stageTasks := make([][]*pb.TaskAddress, nStages+1)
+
+	for stage := nStages; stage > 0; stage-- {
+		stageTasks[stage] = make([]*pb.TaskAddress, req.TasksPerStage)
+
+		var nextStageTasks []*pb.TaskAddress
+		if stage < nStages {
+			nextStageTasks = stageTasks[stage+1]
 		}
-		log.Printf("Scheduled task %s on worker %s (%s:%d)\n",
-			startTaskResp.TaskId, worker.Host, startTaskResp.Task.Ip, startTaskResp.Task.Port)
-		taskIDs[i] = startTaskResp.Task
+
+		for i := 0; i < int(req.TasksPerStage); i++ {
+			worker := s.leaderConfig.Workers[i%len(s.leaderConfig.Workers)]
+			startTaskResp, err := worker.Client.StartTask(ctx, &pb.StartTaskRequest{
+				RunId:          runID,
+				StageId:        int32(stage),
+				Executable:     req.StageOps[stage-1].Operation,
+				Args:           req.StageOps[stage-1].Args,
+				NextStageTasks: nextStageTasks,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("failed to start stage %d task on worker %s: %w", stage, worker.Host, err)
+			}
+			log.Printf("Scheduled stage %d task %s on worker %s (%s:%d)\n",
+				stage, startTaskResp.TaskId, worker.Host, startTaskResp.Task.Ip, startTaskResp.Task.Port)
+			stageTasks[stage][i] = startTaskResp.Task
+		}
 	}
 
 	sourceReq := &pb.ProduceRequest{
 		RunId:       runID,
 		InputFile:   req.InputFile,
-		Stage1Tasks: taskIDs,
+		Stage1Tasks: stageTasks[1],
 	}
 
 	_, err := s.leaderConfig.SourceClient.Produce(ctx, sourceReq)

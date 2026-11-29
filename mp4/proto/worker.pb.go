@@ -22,13 +22,14 @@ const (
 )
 
 type StartTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	StageId       int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
-	Executable    string                 `protobuf:"bytes,3,opt,name=executable,proto3" json:"executable,omitempty"`
-	Args          []string               `protobuf:"bytes,4,rep,name=args,proto3" json:"args,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	RunId          string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StageId        int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
+	Executable     string                 `protobuf:"bytes,3,opt,name=executable,proto3" json:"executable,omitempty"`
+	Args           []string               `protobuf:"bytes,4,rep,name=args,proto3" json:"args,omitempty"`
+	NextStageTasks []*TaskAddress         `protobuf:"bytes,5,rep,name=next_stage_tasks,json=nextStageTasks,proto3" json:"next_stage_tasks,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *StartTaskRequest) Reset() {
@@ -85,6 +86,13 @@ func (x *StartTaskRequest) GetExecutable() string {
 func (x *StartTaskRequest) GetArgs() []string {
 	if x != nil {
 		return x.Args
+	}
+	return nil
+}
+
+func (x *StartTaskRequest) GetNextStageTasks() []*TaskAddress {
+	if x != nil {
+		return x.NextStageTasks
 	}
 	return nil
 }
@@ -257,14 +265,15 @@ var File_proto_worker_proto protoreflect.FileDescriptor
 
 const file_proto_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"x\n" +
+	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xba\x01\n" +
 	"\x10StartTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x1e\n" +
 	"\n" +
 	"executable\x18\x03 \x01(\tR\n" +
 	"executable\x12\x12\n" +
-	"\x04args\x18\x04 \x03(\tR\x04args\"t\n" +
+	"\x04args\x18\x04 \x03(\tR\x04args\x12@\n" +
+	"\x10next_stage_tasks\x18\x05 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\"t\n" +
 	"\x11StartTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12*\n" +
@@ -300,16 +309,17 @@ var file_proto_worker_proto_goTypes = []any{
 	(*TaskAddress)(nil),       // 4: rainstorm.TaskAddress
 }
 var file_proto_worker_proto_depIdxs = []int32{
-	4, // 0: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
-	0, // 1: rainstorm.WorkerService.StartTask:input_type -> rainstorm.StartTaskRequest
-	2, // 2: rainstorm.WorkerService.StopTask:input_type -> rainstorm.StopTaskRequest
-	1, // 3: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
-	3, // 4: rainstorm.WorkerService.StopTask:output_type -> rainstorm.StopTaskResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: rainstorm.StartTaskRequest.next_stage_tasks:type_name -> rainstorm.TaskAddress
+	4, // 1: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
+	0, // 2: rainstorm.WorkerService.StartTask:input_type -> rainstorm.StartTaskRequest
+	2, // 3: rainstorm.WorkerService.StopTask:input_type -> rainstorm.StopTaskRequest
+	1, // 4: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
+	3, // 5: rainstorm.WorkerService.StopTask:output_type -> rainstorm.StopTaskResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_worker_proto_init() }

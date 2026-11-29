@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -19,11 +20,14 @@ import (
 )
 
 type Task struct {
-	TaskID  string
-	Cmd     *exec.Cmd
-	Stdin   io.Writer
-	Stdout  io.Reader
-	WriteMu sync.Mutex
+	RunID          string
+	StageID        int32
+	TaskID         string
+	Cmd            *exec.Cmd
+	Stdin          io.Writer
+	Stdout         io.Reader
+	NextStageTasks []*pb.TaskAddress
+	WriteMu        sync.Mutex
 }
 
 type TaskService struct {
@@ -32,7 +36,7 @@ type TaskService struct {
 }
 
 func runTaskServer() error {
-	if len(os.Args) < 7 {
+	if len(os.Args) < 8 {
 		return fmt.Errorf("invalid task arguments")
 	}
 
@@ -48,11 +52,19 @@ func runTaskServer() error {
 		return err
 	}
 
-	executable := os.Args[6]
-	args := os.Args[7:]
+	nextTasksJSON := os.Args[6]
+	var nextStageTasks []*pb.TaskAddress
+	if nextTasksJSON != "" && nextTasksJSON != "null" {
+		if err := json.Unmarshal([]byte(nextTasksJSON), &nextStageTasks); err != nil {
+			return fmt.Errorf("parsing next stage tasks: %w", err)
+		}
+	}
 
-	log.Printf("Starting task %s, run=%s, stage=%d, port=%d",
-		taskID, runID, stageID, port)
+	executable := os.Args[7]
+	args := os.Args[8:]
+
+	log.Printf("Starting task %s, run=%s, stage=%d, port=%d, next_tasks=%d",
+		taskID, runID, stageID, port, len(nextStageTasks))
 
 	// Start the operator process.
 	cmd, inpipe, outpipe, err := startOperator(executable, args)
@@ -62,10 +74,13 @@ func runTaskServer() error {
 
 	// Construct the task.
 	task := &Task{
-		TaskID: taskID,
-		Cmd:    cmd,
-		Stdin:  inpipe,
-		Stdout: outpipe,
+		RunID:          runID,
+		StageID:        int32(stageID),
+		TaskID:         taskID,
+		Cmd:            cmd,
+		Stdin:          inpipe,
+		Stdout:         outpipe,
+		NextStageTasks: nextStageTasks,
 	}
 
 	// Start the task's RPC server on the supplied port.
@@ -110,7 +125,7 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	s.task.WriteMu.Lock()
 	defer s.task.WriteMu.Unlock()
 
-	_, err := s.task.Stdin.Write([]byte(req.Tuple.Value))
+	_, err := s.task.Stdin.Write([]byte(req.Tuple.Value + "\n"))
 	if err != nil {
 		log.Printf("failed to write to task stdin: %v", err)
 		return nil, err

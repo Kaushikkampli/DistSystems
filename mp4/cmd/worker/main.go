@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -11,6 +12,7 @@ import (
 	"rainstorm/internal/helper"
 	"rainstorm/internal/types"
 	pb "rainstorm/proto"
+	"sync"
 	"syscall"
 	"uuid"
 
@@ -21,6 +23,7 @@ import (
 type Worker struct {
 	pb.UnimplementedWorkerServiceServer
 	Tasks        map[types.TaskKey]*types.Task
+	TasksMu      sync.Mutex
 	WorkerConfig WorkerConfig
 	Host         string
 }
@@ -98,12 +101,18 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 	port := listener.Addr().(*net.TCPAddr).Port
 	listener.Close()
 
-	args := make([]string, 0, len(req.Args)+4)
+	nextTasksJSON, err := json.Marshal(req.NextStageTasks)
+	if err != nil {
+		return nil, fmt.Errorf("marshaling next stage tasks: %w", err)
+	}
+
+	args := make([]string, 0, len(req.Args)+7)
 	args = append(args, "task")
 	args = append(args, req.RunId)
 	args = append(args, fmt.Sprintf("%d", req.StageId))
 	args = append(args, taskID)
 	args = append(args, fmt.Sprintf("%d", port))
+	args = append(args, string(nextTasksJSON))
 	args = append(args, req.Executable)
 	args = append(args, req.Args...)
 
@@ -114,6 +123,19 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 		log.Printf("Error starting operator: %v\n", err)
 		return nil, err
 	}
+
+	w.TasksMu.Lock()
+	w.Tasks[taskKey] = &types.Task{
+		Cmd: cmd,
+	}
+	w.TasksMu.Unlock()
+
+	go func() {
+		_ = cmd.Wait()
+		w.TasksMu.Lock()
+		delete(w.Tasks, taskKey)
+		w.TasksMu.Unlock()
+	}()
 
 	log.Printf("Started operator: %+v\n", cmd)
 
@@ -150,7 +172,9 @@ func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.Sto
 		TaskID:  req.TaskId,
 	}
 
+	w.TasksMu.Lock()
 	task, exists := w.Tasks[taskKey]
+	w.TasksMu.Unlock()
 	if !exists {
 		log.Printf("Task not found: %+v\n", taskKey)
 		return &pb.StopTaskResponse{Accepted: false}, nil
@@ -161,7 +185,9 @@ func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.Sto
 		return &pb.StopTaskResponse{Accepted: false}, err
 	}
 
+	w.TasksMu.Lock()
 	delete(w.Tasks, taskKey)
+	w.TasksMu.Unlock()
 
 	log.Printf("Stopped task: %+v\n", taskKey)
 	return &pb.StopTaskResponse{Accepted: true}, nil

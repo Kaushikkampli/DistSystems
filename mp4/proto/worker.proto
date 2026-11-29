@@ -16,6 +16,7 @@ message StartTaskRequest {
     int32 stage_id = 2;
     string executable = 3;
     repeated string args = 4;
+    repeated TaskAddress next_stage_tasks = 5;
 }
 
 message StartTaskResponse {
