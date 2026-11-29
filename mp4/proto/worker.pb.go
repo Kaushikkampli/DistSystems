@@ -149,6 +149,110 @@ func (x *StartTaskResponse) GetTask() *TaskAddress {
 	return nil
 }
 
+type StopTaskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StageId       int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopTaskRequest) Reset() {
+	*x = StopTaskRequest{}
+	mi := &file_proto_worker_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopTaskRequest) ProtoMessage() {}
+
+func (x *StopTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_worker_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopTaskRequest.ProtoReflect.Descriptor instead.
+func (*StopTaskRequest) Descriptor() ([]byte, []int) {
+	return file_proto_worker_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *StopTaskRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *StopTaskRequest) GetStageId() int32 {
+	if x != nil {
+		return x.StageId
+	}
+	return 0
+}
+
+func (x *StopTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+type StopTaskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopTaskResponse) Reset() {
+	*x = StopTaskResponse{}
+	mi := &file_proto_worker_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopTaskResponse) ProtoMessage() {}
+
+func (x *StopTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_worker_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopTaskResponse.ProtoReflect.Descriptor instead.
+func (*StopTaskResponse) Descriptor() ([]byte, []int) {
+	return file_proto_worker_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StopTaskResponse) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
 var File_proto_worker_proto protoreflect.FileDescriptor
 
 const file_proto_worker_proto_rawDesc = "" +
@@ -164,9 +268,16 @@ const file_proto_worker_proto_rawDesc = "" +
 	"\x11StartTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12*\n" +
-	"\x04task\x18\x03 \x01(\v2\x16.rainstorm.TaskAddressR\x04task2W\n" +
+	"\x04task\x18\x03 \x01(\v2\x16.rainstorm.TaskAddressR\x04task\"\\\n" +
+	"\x0fStopTaskRequest\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
+	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
+	"\atask_id\x18\x03 \x01(\tR\x06taskId\".\n" +
+	"\x10StopTaskResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted2\x9c\x01\n" +
 	"\rWorkerService\x12F\n" +
-	"\tStartTask\x12\x1b.rainstorm.StartTaskRequest\x1a\x1c.rainstorm.StartTaskResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\tStartTask\x12\x1b.rainstorm.StartTaskRequest\x1a\x1c.rainstorm.StartTaskResponse\x12C\n" +
+	"\bStopTask\x12\x1a.rainstorm.StopTaskRequest\x1a\x1b.rainstorm.StopTaskResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_worker_proto_rawDescOnce sync.Once
@@ -180,18 +291,22 @@ func file_proto_worker_proto_rawDescGZIP() []byte {
 	return file_proto_worker_proto_rawDescData
 }
 
-var file_proto_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_proto_worker_proto_goTypes = []any{
 	(*StartTaskRequest)(nil),  // 0: rainstorm.StartTaskRequest
 	(*StartTaskResponse)(nil), // 1: rainstorm.StartTaskResponse
-	(*TaskAddress)(nil),       // 2: rainstorm.TaskAddress
+	(*StopTaskRequest)(nil),   // 2: rainstorm.StopTaskRequest
+	(*StopTaskResponse)(nil),  // 3: rainstorm.StopTaskResponse
+	(*TaskAddress)(nil),       // 4: rainstorm.TaskAddress
 }
 var file_proto_worker_proto_depIdxs = []int32{
-	2, // 0: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
+	4, // 0: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
 	0, // 1: rainstorm.WorkerService.StartTask:input_type -> rainstorm.StartTaskRequest
-	1, // 2: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
+	2, // 2: rainstorm.WorkerService.StopTask:input_type -> rainstorm.StopTaskRequest
+	1, // 3: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
+	3, // 4: rainstorm.WorkerService.StopTask:output_type -> rainstorm.StopTaskResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -209,7 +324,7 @@ func file_proto_worker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_worker_proto_rawDesc), len(file_proto_worker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

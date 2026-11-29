@@ -6,8 +6,12 @@ import (
 	"io"
 	"log"
 	"net"
+	"os"
 	"os/exec"
+	"os/signal"
+	"strconv"
 	"sync"
+	"syscall"
 
 	pb "rainstorm/proto"
 
@@ -27,23 +31,70 @@ type TaskService struct {
 	pb.UnimplementedTaskServiceServer
 }
 
-func StartServerForTask(task *Task) (int, error) {
+func runTaskServer() error {
+	if len(os.Args) < 7 {
+		return fmt.Errorf("invalid task arguments")
+	}
+
+	runID := os.Args[2]
+	stageID, err := strconv.Atoi(os.Args[3])
+	if err != nil {
+		return err
+	}
+
+	taskID := os.Args[4]
+	port, err := strconv.Atoi(os.Args[5])
+	if err != nil {
+		return err
+	}
+
+	executable := os.Args[6]
+	args := os.Args[7:]
+
+	log.Printf("Starting task %s, run=%s, stage=%d, port=%d",
+		taskID, runID, stageID, port)
+
+	// Start the operator process.
+	cmd, inpipe, outpipe, err := startOperator(executable, args)
+	if err != nil {
+		return fmt.Errorf("starting operator: %w", err)
+	}
+
+	// Construct the task.
+	task := &Task{
+		TaskID: taskID,
+		Cmd:    cmd,
+		Stdin:  inpipe,
+		Stdout: outpipe,
+	}
+
+	// Start the task's RPC server on the supplied port.
+	if err := StartServerForTask(task, port); err != nil {
+		return fmt.Errorf("starting task RPC server: %w", err)
+	}
+	log.Printf("3. gRPC server started on port %d", port)
+
+	sigChan := make(chan os.Signal, 1)
+
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigChan)
+	<-sigChan
+	log.Printf("Received termination signal, stopping task %s", taskID)
+
+	inpipe.(io.Closer).Close()
+	cmd.Process.Signal(syscall.SIGTERM)
+	cmd.Wait()
+	return nil
+}
+
+func StartServerForTask(task *Task, port int) error {
 	grpcServer := grpc.NewServer()
 	pb.RegisterTaskServiceServer(grpcServer, &TaskService{task: task})
 
-	tcpListener, err := net.Listen("tcp", ":0")
+	tcpListener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
-		return 0, err
+		return err
 	}
-
-	tcpAddr, ok := tcpListener.Addr().(*net.TCPAddr)
-	if !ok {
-		log.Printf("failed to get TCP address")
-		return 0, fmt.Errorf("failed to get TCP address")
-	}
-
-	port := tcpAddr.Port
-	log.Printf("Task server listening on port %d", port)
 
 	go func() {
 		if err := grpcServer.Serve(tcpListener); err != nil {
@@ -51,7 +102,7 @@ func StartServerForTask(task *Task) (int, error) {
 			panic(err)
 		}
 	}()
-	return port, nil
+	return nil
 }
 
 func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequest) (*pb.ConsumeTupleResponse, error) {

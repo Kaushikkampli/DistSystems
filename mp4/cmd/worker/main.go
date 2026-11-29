@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"rainstorm/internal/types"
 	pb "rainstorm/proto"
-	"sync"
+	"syscall"
 	"uuid"
 
 	"google.golang.org/grpc"
@@ -28,6 +28,16 @@ type WorkerConfig struct {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "task" {
+		err := runTaskServer()
+		if err != nil {
+			log.Fatalf("Error running task server: %v", err)
+		}
+	}
+	runWorkerServer()
+}
+
+func runWorkerServer() {
 	fmt.Println("I am the worker!")
 
 	baseConfigFile, err := os.Open("base_config.yaml")
@@ -64,37 +74,42 @@ func main() {
 
 func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.StartTaskResponse, error) {
 	log.Printf("Received StartTaskRequest: %+v\n", req)
-	cmd, inpipe, outpipe, err := startOperator(req.Executable, req.Args)
-	if err != nil {
-		log.Printf("Error starting operator: %v\n", err)
-		return nil, err
-	}
+
+	taskID := uuid.New().String()
 
 	taskKey := types.TaskKey{
 		RunID:   req.RunId,
 		StageID: req.StageId,
-		TaskID:  uuid.New().String(),
+		TaskID:  taskID,
 	}
 
-	w.Tasks[taskKey] = &types.Task{
-		Cmd:     cmd,
-		Inpipe:  inpipe,
-		Outpipe: outpipe,
-		WriteMu: sync.Mutex{},
-	}
-
-	port, err := StartServerForTask(&Task{
-		TaskID: taskKey.TaskID,
-		Cmd:    cmd,
-		Stdin:  inpipe,
-		Stdout: outpipe,
-	})
+	listener, err := net.Listen("tcp", ":0")
 	if err != nil {
-		log.Printf("Error starting gRPC server for task: %v\n", err)
+		return nil, err
+	}
+
+	port := listener.Addr().(*net.TCPAddr).Port
+	listener.Close()
+
+	args := make([]string, 0, len(req.Args)+4)
+	args = append(args, "task")
+	args = append(args, req.RunId)
+	args = append(args, fmt.Sprintf("%d", req.StageId))
+	args = append(args, taskID)
+	args = append(args, fmt.Sprintf("%d", port))
+	args = append(args, req.Executable)
+	args = append(args, req.Args...)
+
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		log.Printf("Error starting operator: %v\n", err)
 		return nil, err
 	}
 
 	log.Printf("Started operator: %+v\n", cmd)
+
 	return &pb.StartTaskResponse{
 		Accepted: true,
 		Task: &pb.TaskAddress{
@@ -104,6 +119,32 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 		},
 		TaskId: taskKey.TaskID,
 	}, nil
+}
+
+func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.StopTaskResponse, error) {
+	log.Printf("Received StopTaskRequest: %+v\n", req)
+
+	taskKey := types.TaskKey{
+		RunID:   req.RunId,
+		StageID: req.StageId,
+		TaskID:  req.TaskId,
+	}
+
+	task, exists := w.Tasks[taskKey]
+	if !exists {
+		log.Printf("Task not found: %+v\n", taskKey)
+		return &pb.StopTaskResponse{Accepted: false}, nil
+	}
+
+	if err := task.Cmd.Process.Signal(syscall.SIGTERM); err != nil {
+		log.Printf("Error stopping task: %v\n", err)
+		return &pb.StopTaskResponse{Accepted: false}, err
+	}
+
+	delete(w.Tasks, taskKey)
+
+	log.Printf("Stopped task: %+v\n", taskKey)
+	return &pb.StopTaskResponse{Accepted: true}, nil
 }
 
 func startOperator(executable string, args []string) (*exec.Cmd, io.Writer, io.Reader, error) {
