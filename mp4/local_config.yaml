@@ -1,0 +1,9 @@
+leader_host: localhost
+leader_port: 9000
+source_host: localhost
+source_port: 9001
+worker_port: 9002
+
+nodes:
+  - hostname: localhost
+    logfile: machine.1.log

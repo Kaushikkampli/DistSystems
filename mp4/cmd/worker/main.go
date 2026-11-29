@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"rainstorm/internal/helper"
 	"rainstorm/internal/types"
 	pb "rainstorm/proto"
 	"syscall"
@@ -21,10 +22,14 @@ type Worker struct {
 	pb.UnimplementedWorkerServiceServer
 	Tasks        map[types.TaskKey]*types.Task
 	WorkerConfig WorkerConfig
+	Host         string
 }
 
 type WorkerConfig struct {
 	WorkerPort int `yaml:"worker_port"`
+	Nodes      []struct {
+		HostName string `yaml:"hostname"`
+	} `yaml:"nodes"`
 }
 
 func main() {
@@ -33,6 +38,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("Error running task server: %v", err)
 		}
+		return
 	}
 	runWorkerServer()
 }
@@ -40,7 +46,7 @@ func main() {
 func runWorkerServer() {
 	fmt.Println("I am the worker!")
 
-	baseConfigFile, err := os.Open("base_config.yaml")
+	baseConfigFile, err := os.Open(helper.GetConfigPath())
 	if err != nil {
 		panic(err)
 	}
@@ -60,6 +66,7 @@ func runWorkerServer() {
 	worker := &Worker{
 		Tasks:        make(map[types.TaskKey]*types.Task),
 		WorkerConfig: config,
+		Host:         getWorkerHost(config),
 	}
 	grpcServer := grpc.NewServer()
 	pb.RegisterWorkerServiceServer(grpcServer, worker)
@@ -113,12 +120,25 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 	return &pb.StartTaskResponse{
 		Accepted: true,
 		Task: &pb.TaskAddress{
-			Ip:     "localhost",
+			Ip:     w.Host,
 			Port:   int32(port),
 			TaskId: taskKey.TaskID,
 		},
 		TaskId: taskKey.TaskID,
 	}, nil
+}
+
+func getWorkerHost(config WorkerConfig) string {
+	if host := os.Getenv("WORKER_HOST"); host != "" {
+		return host
+	}
+	if len(config.Nodes) == 1 && config.Nodes[0].HostName == "localhost" {
+		return "localhost"
+	}
+	if host, err := os.Hostname(); err == nil && host != "" {
+		return host
+	}
+	return "localhost"
 }
 
 func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.StopTaskResponse, error) {

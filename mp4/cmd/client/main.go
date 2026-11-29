@@ -5,11 +5,18 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"rainstorm/internal/helper"
 	pb "rainstorm/proto"
 	"strconv"
 
 	"google.golang.org/grpc"
+	"gopkg.in/yaml.v3"
 )
+
+type ClientConfig struct {
+	LeaderHost string `yaml:"leader_host"`
+	LeaderPort int    `yaml:"leader_port"`
+}
 
 type inputCommand struct {
 	Stages         int
@@ -75,7 +82,23 @@ func main() {
 
 	log.Printf("Parsed input command: %+v\n", input)
 
-	conn, err := grpc.NewClient("localhost:9000", grpc.WithInsecure())
+	configPath := helper.GetConfigPath()
+	file, err := os.Open(configPath)
+	if err != nil {
+		log.Fatalf("Failed to open %s: %v", configPath, err)
+	}
+	defer file.Close()
+
+	var config ClientConfig
+	if err := yaml.NewDecoder(file).Decode(&config); err != nil {
+		log.Fatalf("Failed to parse %s: %v", configPath, err)
+	}
+	if config.LeaderHost == "" {
+		config.LeaderHost = "localhost"
+	}
+
+	leaderAddr := fmt.Sprintf("%s:%d", config.LeaderHost, config.LeaderPort)
+	conn, err := grpc.NewClient(leaderAddr, grpc.WithInsecure())
 	if err != nil {
 		log.Fatalf("Failed to create gRPC connection: %v", err)
 	}

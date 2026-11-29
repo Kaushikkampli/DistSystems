@@ -1,4 +1,6 @@
+leader_host: fa26-cs425-8801.cs.illinois.edu
 leader_port: 9000
+source_host: fa26-cs425-8801.cs.illinois.edu
 source_port: 9001
 worker_port: 9002
 

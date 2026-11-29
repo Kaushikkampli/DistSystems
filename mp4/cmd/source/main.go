@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"rainstorm/internal/helper"
 	pb "rainstorm/proto"
 	"time"
 
@@ -30,7 +31,7 @@ func main() {
 
 	pb.RegisterSourceServiceServer(grpcServer, sourceService)
 
-	baseConfigFile, err := os.Open("base_config.yaml")
+	baseConfigFile, err := os.Open(helper.GetConfigPath())
 	if err != nil {
 		panic(err)
 	}
