@@ -120,8 +120,11 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 		stageTasks[stage] = make([]*pb.TaskAddress, req.TasksPerStage)
 
 		var nextStageTasks []*pb.TaskAddress
+		var outputFile string
 		if stage < nStages {
 			nextStageTasks = stageTasks[stage+1]
+		} else {
+			outputFile = req.OutputFile
 		}
 
 		for i := 0; i < int(req.TasksPerStage); i++ {
@@ -132,6 +135,7 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 				Executable:     req.StageOps[stage-1].Operation,
 				Args:           req.StageOps[stage-1].Args,
 				NextStageTasks: nextStageTasks,
+				OutputFile:     outputFile,
 			})
 			if err != nil {
 				return nil, fmt.Errorf("failed to start stage %d task on worker %s: %w", stage, worker.Host, err)

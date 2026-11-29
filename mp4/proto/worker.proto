@@ -17,6 +17,7 @@ message StartTaskRequest {
     string executable = 3;
     repeated string args = 4;
     repeated TaskAddress next_stage_tasks = 5;
+    string output_file = 6;
 }
 
 message StartTaskResponse {

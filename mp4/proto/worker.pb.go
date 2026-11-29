@@ -28,6 +28,7 @@ type StartTaskRequest struct {
 	Executable     string                 `protobuf:"bytes,3,opt,name=executable,proto3" json:"executable,omitempty"`
 	Args           []string               `protobuf:"bytes,4,rep,name=args,proto3" json:"args,omitempty"`
 	NextStageTasks []*TaskAddress         `protobuf:"bytes,5,rep,name=next_stage_tasks,json=nextStageTasks,proto3" json:"next_stage_tasks,omitempty"`
+	OutputFile     string                 `protobuf:"bytes,6,opt,name=output_file,json=outputFile,proto3" json:"output_file,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -95,6 +96,13 @@ func (x *StartTaskRequest) GetNextStageTasks() []*TaskAddress {
 		return x.NextStageTasks
 	}
 	return nil
+}
+
+func (x *StartTaskRequest) GetOutputFile() string {
+	if x != nil {
+		return x.OutputFile
+	}
+	return ""
 }
 
 type StartTaskResponse struct {
@@ -265,7 +273,7 @@ var File_proto_worker_proto protoreflect.FileDescriptor
 
 const file_proto_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xba\x01\n" +
+	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xdb\x01\n" +
 	"\x10StartTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x1e\n" +
@@ -273,7 +281,9 @@ const file_proto_worker_proto_rawDesc = "" +
 	"executable\x18\x03 \x01(\tR\n" +
 	"executable\x12\x12\n" +
 	"\x04args\x18\x04 \x03(\tR\x04args\x12@\n" +
-	"\x10next_stage_tasks\x18\x05 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\"t\n" +
+	"\x10next_stage_tasks\x18\x05 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\x12\x1f\n" +
+	"\voutput_file\x18\x06 \x01(\tR\n" +
+	"outputFile\"t\n" +
 	"\x11StartTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12*\n" +

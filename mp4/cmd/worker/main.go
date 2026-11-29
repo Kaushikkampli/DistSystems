@@ -119,6 +119,9 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 	cmd := exec.Command(os.Args[0], args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	if req.OutputFile != "" {
+		cmd.Env = append(os.Environ(), "OUTPUT_FILE="+req.OutputFile)
+	}
 	if err := cmd.Start(); err != nil {
 		log.Printf("Error starting operator: %v\n", err)
 		return nil, err
