@@ -1,0 +1,7 @@
+I am the source!
+Source server listening on port 9001
+2026/11/30 20:36:16 Received Produce request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" input_file:"input.txt" stage1_tasks:{task_id:"513d3787-b12d-4203-b2ba-ae4eee33a0a4" ip:"localhost" port:64426} stage1_tasks:{task_id:"75aafe08-9cb1-4ccb-b8ce-9a65cce46e35" ip:"localhost" port:64427}
+2026/11/30 20:36:16 Produced tuple: {MsgID:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824 LineNumber:1 Value:hello}
+2026/11/30 20:36:16 Produced tuple: {MsgID:486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7 LineNumber:2 Value:world}
+2026/11/30 20:36:16 Produced tuple: {MsgID:936a185caaa266bb9cbe981e9e05cb78cd732b0b3280eb944412bb6f8f8f07af LineNumber:3 Value:helloworld}
+2026/11/30 20:36:16 Produced tuple: {MsgID:df43813c2af75f7c19e03f830ea5a5af514ca66fd49e10cd7c5b03659332ff2f LineNumber:4 Value:hello bye}
