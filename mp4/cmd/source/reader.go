@@ -37,15 +37,15 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 
 		// Create a tuple with the line content and line number
 		tuple := types.Tuple{
-			MsgID:      helper.GenerateSHA256Hash(line),
-			LineNumber: lineNumber,
-			Value:      line,
+			MsgID: helper.GenerateSHA256Hash(line),
+			Key:   strconv.Itoa(lineNumber),
+			Value: line,
 		}
 
 		// Send the tuple to the downstream worker / task
 		log.Printf("Produced tuple: %+v\n", tuple)
 
-		key := strconv.Itoa(tuple.LineNumber)
+		key := tuple.Key
 		idx := helper.PartitionIndex(key, numTasks)
 		client := taskClients[idx]
 

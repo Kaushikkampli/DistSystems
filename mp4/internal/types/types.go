@@ -17,9 +17,9 @@ type TaskInfo struct {
 }
 
 type Tuple struct {
-	MsgID      string
-	LineNumber int
-	Value      string
+	MsgID string
+	Key   string
+	Value string
 }
 
 type TaskKey struct {
@@ -34,4 +34,19 @@ type Task struct {
 	Outpipe io.Reader
 
 	WriteMu sync.Mutex
+}
+
+type EventType string
+
+const (
+	EventTypeProcessed EventType = "PROCESSED"
+	EventTypeSent      EventType = "SENT"
+	EventTypeAcked     EventType = "ACKED"
+)
+
+type LogEntry struct {
+	MsgID     string
+	EventType EventType
+	Tuple     *Tuple
+	Timestamp int64
 }
