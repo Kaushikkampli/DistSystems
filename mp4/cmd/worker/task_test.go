@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"rainstorm/internal/helper"
 	pb "rainstorm/proto"
 
 	"google.golang.org/grpc"
@@ -61,13 +62,32 @@ func TestReadOperatorOutputAndForwardTuple(t *testing.T) {
 		}
 	}
 
-	// Tuples should round-robin across c0 and c1: m1->c0, m2->c1, m3->c0.
-	if len(c0.reqs) != 2 || len(c1.reqs) != 1 {
-		t.Fatalf("expected round-robin counts 2 and 1, got %d and %d", len(c0.reqs), len(c1.reqs))
+	// Tuples should be hash-partitioned by Key across c0 and c1.
+	clients := []*mockTaskClient{c0, c1}
+	gotByMsgID := make(map[string]int)
+	for idx, client := range clients {
+		wantTaskID := task.NextStageTasks[idx].TaskId
+		for _, req := range client.reqs {
+			if req.TaskId != wantTaskID {
+				t.Errorf("expected TaskId %q for client %d, got %q", wantTaskID, idx, req.TaskId)
+			}
+			gotByMsgID[req.Tuple.MsgID] = idx
+		}
 	}
-	if c0.reqs[0].Tuple.MsgID != "m1" || c1.reqs[0].Tuple.MsgID != "m2" || c0.reqs[1].Tuple.MsgID != "m3" {
-		t.Errorf("unexpected round-robin order: c0=[%s,%s], c1=[%s]",
-			c0.reqs[0].Tuple.MsgID, c0.reqs[1].Tuple.MsgID, c1.reqs[0].Tuple.MsgID)
+
+	wantPartitions := map[string]int{
+		"m1": helper.PartitionIndex("k1", len(clients)),
+		"m2": helper.PartitionIndex("", len(clients)),
+		"m3": helper.PartitionIndex("", len(clients)),
+	}
+	for msgID, wantIdx := range wantPartitions {
+		if gotIdx, ok := gotByMsgID[msgID]; !ok || gotIdx != wantIdx {
+			t.Errorf("tuple %s routed to partition %d (present=%v), want %d", msgID, gotIdx, ok, wantIdx)
+		}
+	}
+	if gotByMsgID["m2"] != gotByMsgID["m3"] {
+		t.Errorf("expected tuples with identical key to route to same partition, got m2->%d and m3->%d",
+			gotByMsgID["m2"], gotByMsgID["m3"])
 	}
 }
 

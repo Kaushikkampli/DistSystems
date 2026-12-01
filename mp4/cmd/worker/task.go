@@ -16,6 +16,7 @@ import (
 	"sync"
 	"syscall"
 
+	"rainstorm/internal/helper"
 	pb "rainstorm/proto"
 
 	"google.golang.org/grpc"
@@ -33,7 +34,6 @@ type Task struct {
 	NextStageClients []pb.TaskServiceClient
 	OutputFile       string
 	WriteMu          sync.Mutex
-	nextTaskIdx      int
 }
 
 type TaskService struct {
@@ -198,14 +198,13 @@ func (t *Task) readOperatorOutput() {
 	}
 }
 
-// forwardTuple routes an output tuple round-robin to the next stage's tasks via ConsumeTuple.
+// forwardTuple routes an output tuple to the next stage's tasks via hash partitioning on tuple.Key.
 func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 	if len(t.NextStageClients) == 0 {
 		return nil
 	}
 
-	idx := t.nextTaskIdx
-	t.nextTaskIdx = (t.nextTaskIdx + 1) % len(t.NextStageClients)
+	idx := helper.PartitionIndex(tuple.Key, len(t.NextStageClients))
 	if idx >= len(t.NextStageTasks) {
 		return fmt.Errorf("next stage task index %d out of range (%d)", idx, len(t.NextStageTasks))
 	}

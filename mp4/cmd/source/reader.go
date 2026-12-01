@@ -26,6 +26,10 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 	lineNumber := 0
 
 	numTasks := len(taskClients)
+	if numTasks == 0 {
+		log.Printf("no stage 1 tasks configured for run %s", req.RunId)
+		return
+	}
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -41,15 +45,17 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 		// Send the tuple to the downstream worker / task
 		log.Printf("Produced tuple: %+v\n", tuple)
 
-		client := taskClients[lineNumber%numTasks]
+		key := strconv.Itoa(tuple.LineNumber)
+		idx := helper.PartitionIndex(key, numTasks)
+		client := taskClients[idx]
 
 		_, err = client.ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
 			RunId:   req.RunId,
 			StageId: int32(1),
-			TaskId:  req.Stage1Tasks[lineNumber%numTasks].TaskId,
+			TaskId:  req.Stage1Tasks[idx].TaskId,
 			Tuple: &pb.Tuple{
 				MsgID: tuple.MsgID,
-				Key:   strconv.Itoa(tuple.LineNumber),
+				Key:   key,
 				Value: tuple.Value,
 			},
 		})
