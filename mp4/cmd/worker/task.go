@@ -15,8 +15,11 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"rainstorm/internal/helper"
+	"rainstorm/internal/store"
+	"rainstorm/internal/types"
 	pb "rainstorm/proto"
 
 	"google.golang.org/grpc"
@@ -34,6 +37,9 @@ type Task struct {
 	NextStageClients []pb.TaskServiceClient
 	OutputFile       string
 	WriteMu          sync.Mutex
+	EventLogger      *store.EventLogger
+	PendingMu        sync.Mutex
+	PendingInputs    map[string]types.Tuple
 }
 
 type TaskService struct {
@@ -93,6 +99,11 @@ func runTaskServer() error {
 		nextStageClients[i] = pb.NewTaskServiceClient(conn)
 	}
 
+	taskLogger, err := store.NewEventLogger(fmt.Sprintf("task_logs/task_%s_%d.log", taskID, stageID))
+	if err != nil {
+		return err
+	}
+
 	// Construct the task.
 	task := &Task{
 		RunID:            runID,
@@ -104,6 +115,8 @@ func runTaskServer() error {
 		NextStageTasks:   nextStageTasks,
 		NextStageClients: nextStageClients,
 		OutputFile:       outputFile,
+		EventLogger:      taskLogger,
+		PendingInputs:    make(map[string]types.Tuple),
 	}
 
 	// Start the task's RPC server on the supplied port.
@@ -129,7 +142,9 @@ func runTaskServer() error {
 
 func StartServerForTask(task *Task, port int) error {
 	grpcServer := grpc.NewServer()
-	pb.RegisterTaskServiceServer(grpcServer, &TaskService{task: task})
+	pb.RegisterTaskServiceServer(grpcServer, &TaskService{
+		task: task,
+	})
 
 	tcpListener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
@@ -147,6 +162,15 @@ func StartServerForTask(task *Task, port int) error {
 
 func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequest) (*pb.ConsumeTupleResponse, error) {
 	log.Printf("Received ConsumeTuple request: %+v\n", req)
+	if req == nil || req.Tuple == nil {
+		return nil, fmt.Errorf("consume tuple request is missing its tuple")
+	}
+	if req.Tuple.MsgID == "" {
+		return nil, fmt.Errorf("consume tuple request is missing its message ID")
+	}
+	if s.task.EventLogger == nil {
+		return nil, fmt.Errorf("event logger is unavailable for task %s", s.task.TaskID)
+	}
 
 	payload, err := json.Marshal(req.Tuple)
 	if err != nil {
@@ -154,11 +178,37 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 		return nil, err
 	}
 
+	input := types.Tuple{
+		MsgID: req.Tuple.MsgID,
+		Key:   req.Tuple.Key,
+		Value: req.Tuple.Value,
+	}
+
+	s.task.PendingMu.Lock()
+	if _, exists := s.task.PendingInputs[input.MsgID]; exists {
+		s.task.PendingMu.Unlock()
+		return &pb.ConsumeTupleResponse{Accepted: true}, nil
+	}
+	if err := s.task.EventLogger.LogEvent(types.LogEntry{
+		MsgID:     input.MsgID,
+		EventType: types.EventTypeReceived,
+		Tuple:     &input,
+		Timestamp: time.Now().Unix(),
+	}); err != nil {
+		s.task.PendingMu.Unlock()
+		return nil, fmt.Errorf("logging received tuple %s: %w", input.MsgID, err)
+	}
+	s.task.PendingInputs[input.MsgID] = input
+	s.task.PendingMu.Unlock()
+
 	s.task.WriteMu.Lock()
 	defer s.task.WriteMu.Unlock()
 
 	_, err = s.task.Stdin.Write(append(payload, '\n'))
 	if err != nil {
+		s.task.PendingMu.Lock()
+		delete(s.task.PendingInputs, input.MsgID)
+		s.task.PendingMu.Unlock()
 		log.Printf("failed to write to task stdin: %v", err)
 		return nil, err
 	}
@@ -174,17 +224,7 @@ func (t *Task) readOperatorOutput() {
 		line, err := reader.ReadString('\n')
 		trimmed := strings.TrimSpace(line)
 		if trimmed != "" {
-			var outTuple pb.Tuple
-			if unmarshalErr := json.Unmarshal([]byte(trimmed), &outTuple); unmarshalErr != nil {
-				log.Printf("Invalid operator output for task %s: %v (line=%q)", t.TaskID, unmarshalErr, trimmed)
-			} else if len(t.NextStageClients) == 0 {
-				log.Printf("Final stage output for task %s: %+v", t.TaskID, &outTuple)
-				if writeErr := t.writeFinalOutput(&outTuple); writeErr != nil {
-					log.Printf("Failed to write output for task %s: %v", t.TaskID, writeErr)
-				}
-			} else if fwdErr := t.forwardTuple(&outTuple); fwdErr != nil {
-				log.Printf("Failed to forward tuple from task %s: %v", t.TaskID, fwdErr)
-			}
+			t.handleOperatorOutput(trimmed)
 		}
 
 		if err != nil {
@@ -195,6 +235,74 @@ func (t *Task) readOperatorOutput() {
 			log.Printf("Error reading operator output for task %s: %v", t.TaskID, err)
 			return
 		}
+	}
+}
+
+func (t *Task) handleOperatorOutput(line string) {
+	var result types.OperatorResult
+	if err := json.Unmarshal([]byte(line), &result); err != nil {
+		log.Printf("Invalid operator output for task %s: %v (line=%q)", t.TaskID, err, line)
+		return
+	}
+	if result.InputMsgID == "" {
+		log.Printf("Operator output for task %s has no input_msg_id (line=%q)", t.TaskID, line)
+		return
+	}
+	if err := t.processOperatorResult(result); err != nil {
+		log.Printf("Failed to process operator result for task %s: %v", t.TaskID, err)
+	}
+}
+
+func (t *Task) processOperatorResult(result types.OperatorResult) error {
+	t.PendingMu.Lock()
+	input, ok := t.PendingInputs[result.InputMsgID]
+	t.PendingMu.Unlock()
+	if !ok {
+		return fmt.Errorf("operator completed unknown input %s", result.InputMsgID)
+	}
+
+	outputs := make([]types.Tuple, len(result.Outputs))
+	for i, output := range result.Outputs {
+		outputs[i] = types.Tuple{
+			MsgID: output.MsgID,
+			Key:   output.Key,
+			Value: output.Value,
+		}
+	}
+	if err := t.EventLogger.LogEvent(types.LogEntry{
+		MsgID:     result.InputMsgID,
+		EventType: types.EventTypeProcessed,
+		Input:     &input,
+		Outputs:   outputs,
+		Timestamp: time.Now().Unix(),
+	}); err != nil {
+		return fmt.Errorf("logging processed input %s: %w", result.InputMsgID, err)
+	}
+
+	t.PendingMu.Lock()
+	delete(t.PendingInputs, result.InputMsgID)
+	t.PendingMu.Unlock()
+
+	for _, output := range result.Outputs {
+		t.emitOutput(&pb.Tuple{
+			MsgID: output.MsgID,
+			Key:   output.Key,
+			Value: output.Value,
+		})
+	}
+	return nil
+}
+
+func (t *Task) emitOutput(tuple *pb.Tuple) {
+	if len(t.NextStageClients) == 0 {
+		log.Printf("Final stage output for task %s: %+v", t.TaskID, tuple)
+		if err := t.writeFinalOutput(tuple); err != nil {
+			log.Printf("Failed to write output for task %s: %v", t.TaskID, err)
+		}
+		return
+	}
+	if err := t.forwardTuple(tuple); err != nil {
+		log.Printf("Failed to forward tuple from task %s: %v", t.TaskID, err)
 	}
 }
 
@@ -215,6 +323,18 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 		TaskId:  t.NextStageTasks[idx].TaskId,
 		Tuple:   tuple,
 	})
+
+	t.EventLogger.LogEvent(types.LogEntry{
+		MsgID:     tuple.MsgID,
+		EventType: types.EventTypeSent,
+		Tuple: &types.Tuple{
+			MsgID: tuple.MsgID,
+			Key:   tuple.Key,
+			Value: tuple.Value,
+		},
+		Timestamp: time.Now().Unix(),
+	})
+
 	return err
 }
 

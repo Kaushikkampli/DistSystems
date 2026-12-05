@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	pb "rainstorm/proto"
 	"strings"
+	"rainstorm/internal/types"
 )
 
 func parseReplaceArgs(args []string) (string, string, error) {
@@ -42,7 +42,7 @@ func main() {
 			continue
 		}
 
-		var t pb.Tuple
+		var t types.OperatorTuple
 		if err := json.Unmarshal(line, &t); err != nil {
 			fmt.Fprintf(os.Stderr, "invalid tuple JSON %q: %v\n", string(line), err)
 			continue
@@ -50,12 +50,12 @@ func main() {
 
 		t.Value = strings.ReplaceAll(t.Value, oldStr, newStr)
 
-		out, err := json.Marshal(&t)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "error marshaling tuple: %v\n", err)
-			continue
+		if err := json.NewEncoder(os.Stdout).Encode(types.OperatorResult{
+			InputMsgID: t.MsgID,
+			Outputs:    []types.OperatorTuple{t},
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "error writing operator result: %v\n", err)
 		}
-		fmt.Println(string(out))
 	}
 
 	if err := scanner.Err(); err != nil {

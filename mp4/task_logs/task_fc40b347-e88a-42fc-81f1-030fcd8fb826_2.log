@@ -1,0 +1,2 @@
+{"MsgID":"9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b","EventType":"PROCESSED","Tuple":{"MsgID":"9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b","Key":"1","Value":"hi"},"Timestamp":1796514321}
+{"MsgID":"5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea","EventType":"PROCESSED","Tuple":{"MsgID":"5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea","Key":"3","Value":"hiworld"},"Timestamp":1796514321}

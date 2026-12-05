@@ -1,36 +1,36 @@
 I am the worker!
-2026/11/30 20:36:16 Worker server listening on port 9002
-2026/11/30 20:36:16 Received StartTaskRequest: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:2 executable:"./bin/replace" args:"hello,hi" output_file:"output.txt"
-2026/11/30 20:36:16 Started operator: ./bin/worker task 66035cfd-752d-4a68-bb49-04f71c0341cc 2 486f1af5-ce92-4d51-9611-af3d19a37f1f 64424 null ./bin/replace hello,hi
-2026/11/30 20:36:16 Received StartTaskRequest: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:2 executable:"./bin/replace" args:"hello,hi" output_file:"output.txt"
-2026/11/30 20:36:16 Started operator: ./bin/worker task 66035cfd-752d-4a68-bb49-04f71c0341cc 2 aa54f297-87c1-43e6-9c59-a9f569d41343 64425 null ./bin/replace hello,hi
-2026/11/30 20:36:16 Received StartTaskRequest: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 executable:"./bin/grep" args:"hello" next_stage_tasks:{task_id:"486f1af5-ce92-4d51-9611-af3d19a37f1f" ip:"localhost" port:64424} next_stage_tasks:{task_id:"aa54f297-87c1-43e6-9c59-a9f569d41343" ip:"localhost" port:64425}
-2026/11/30 20:36:16 Started operator: ./bin/worker task 66035cfd-752d-4a68-bb49-04f71c0341cc 1 513d3787-b12d-4203-b2ba-ae4eee33a0a4 64426 [{"task_id":"486f1af5-ce92-4d51-9611-af3d19a37f1f","ip":"localhost","port":64424},{"task_id":"aa54f297-87c1-43e6-9c59-a9f569d41343","ip":"localhost","port":64425}] ./bin/grep hello
-2026/11/30 20:36:16 Received StartTaskRequest: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 executable:"./bin/grep" args:"hello" next_stage_tasks:{task_id:"486f1af5-ce92-4d51-9611-af3d19a37f1f" ip:"localhost" port:64424} next_stage_tasks:{task_id:"aa54f297-87c1-43e6-9c59-a9f569d41343" ip:"localhost" port:64425}
-2026/11/30 20:36:16 Started operator: ./bin/worker task 66035cfd-752d-4a68-bb49-04f71c0341cc 1 75aafe08-9cb1-4ccb-b8ce-9a65cce46e35 64427 [{"task_id":"486f1af5-ce92-4d51-9611-af3d19a37f1f","ip":"localhost","port":64424},{"task_id":"aa54f297-87c1-43e6-9c59-a9f569d41343","ip":"localhost","port":64425}] ./bin/grep hello
-2026/11/30 20:36:16 Starting task 486f1af5-ce92-4d51-9611-af3d19a37f1f, run=66035cfd-752d-4a68-bb49-04f71c0341cc, stage=2, port=64424, next_tasks=0, output_file="output.txt"
-2026/11/30 20:36:16 Starting task aa54f297-87c1-43e6-9c59-a9f569d41343, run=66035cfd-752d-4a68-bb49-04f71c0341cc, stage=2, port=64425, next_tasks=0, output_file="output.txt"
-2026/11/30 20:36:16 3. gRPC server started on port 64424
-2026/11/30 20:36:16 3. gRPC server started on port 64425
-2026/11/30 20:36:16 Starting task 513d3787-b12d-4203-b2ba-ae4eee33a0a4, run=66035cfd-752d-4a68-bb49-04f71c0341cc, stage=1, port=64426, next_tasks=2, output_file=""
-2026/11/30 20:36:16 Starting task 75aafe08-9cb1-4ccb-b8ce-9a65cce46e35, run=66035cfd-752d-4a68-bb49-04f71c0341cc, stage=1, port=64427, next_tasks=2, output_file=""
-2026/11/30 20:36:16 3. gRPC server started on port 64426
-2026/11/30 20:36:16 3. gRPC server started on port 64427
-2026/11/30 20:36:16 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 task_id:"75aafe08-9cb1-4ccb-b8ce-9a65cce46e35" tuple:{msgID:"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" key:"1" value:"hello"}
-2026/11/30 20:36:16 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 task_id:"513d3787-b12d-4203-b2ba-ae4eee33a0a4" tuple:{msgID:"486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7" key:"2" value:"world"}
-2026/11/30 20:36:16 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 task_id:"75aafe08-9cb1-4ccb-b8ce-9a65cce46e35" tuple:{msgID:"936a185caaa266bb9cbe981e9e05cb78cd732b0b3280eb944412bb6f8f8f07af" key:"3" value:"helloworld"}
-2026/11/30 20:36:16 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:1 task_id:"513d3787-b12d-4203-b2ba-ae4eee33a0a4" tuple:{msgID:"df43813c2af75f7c19e03f830ea5a5af514ca66fd49e10cd7c5b03659332ff2f" key:"4" value:"hello bye"}
-2026/11/30 20:36:17 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:2 task_id:"aa54f297-87c1-43e6-9c59-a9f569d41343" tuple:{msgID:"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" key:"1" value:"hello"}
-2026/11/30 20:36:17 Final stage output for task aa54f297-87c1-43e6-9c59-a9f569d41343: msgID:"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" key:"1" value:"hi"
-2026/11/30 20:36:17 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:2 task_id:"aa54f297-87c1-43e6-9c59-a9f569d41343" tuple:{msgID:"936a185caaa266bb9cbe981e9e05cb78cd732b0b3280eb944412bb6f8f8f07af" key:"3" value:"helloworld"}
-2026/11/30 20:36:17 Final stage output for task aa54f297-87c1-43e6-9c59-a9f569d41343: msgID:"936a185caaa266bb9cbe981e9e05cb78cd732b0b3280eb944412bb6f8f8f07af" key:"3" value:"hiworld"
-2026/11/30 20:36:17 Received ConsumeTuple request: run_id:"66035cfd-752d-4a68-bb49-04f71c0341cc" stage_id:2 task_id:"486f1af5-ce92-4d51-9611-af3d19a37f1f" tuple:{msgID:"df43813c2af75f7c19e03f830ea5a5af514ca66fd49e10cd7c5b03659332ff2f" key:"4" value:"hello bye"}
-2026/11/30 20:36:17 Final stage output for task 486f1af5-ce92-4d51-9611-af3d19a37f1f: msgID:"df43813c2af75f7c19e03f830ea5a5af514ca66fd49e10cd7c5b03659332ff2f" key:"4" value:"hi bye"
-2026/11/30 20:36:17 Received termination signal, stopping task 486f1af5-ce92-4d51-9611-af3d19a37f1f
-2026/11/30 20:36:17 Operator output closed for task 486f1af5-ce92-4d51-9611-af3d19a37f1f
-2026/11/30 20:36:17 Received termination signal, stopping task aa54f297-87c1-43e6-9c59-a9f569d41343
-2026/11/30 20:36:17 Operator output closed for task aa54f297-87c1-43e6-9c59-a9f569d41343
-2026/11/30 20:36:17 Received termination signal, stopping task 513d3787-b12d-4203-b2ba-ae4eee33a0a4
-2026/11/30 20:36:17 Operator output closed for task 513d3787-b12d-4203-b2ba-ae4eee33a0a4
-2026/11/30 20:36:17 Received termination signal, stopping task 75aafe08-9cb1-4ccb-b8ce-9a65cce46e35
-2026/11/30 20:36:17 Operator output closed for task 75aafe08-9cb1-4ccb-b8ce-9a65cce46e35
+2026/12/05 17:45:21 Worker server listening on port 9002
+2026/12/05 17:45:21 Received StartTaskRequest: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:2  executable:"./bin/replace"  args:"hello,hi"  output_file:"output.txt"
+2026/12/05 17:45:21 Started operator: ./bin/worker task 510d4940-569f-4f19-ac23-bb705206f135 2 61b654df-b9db-4a34-bb5c-5502ae17f115 64606 null ./bin/replace hello,hi
+2026/12/05 17:45:21 Received StartTaskRequest: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:2  executable:"./bin/replace"  args:"hello,hi"  output_file:"output.txt"
+2026/12/05 17:45:21 Started operator: ./bin/worker task 510d4940-569f-4f19-ac23-bb705206f135 2 fc40b347-e88a-42fc-81f1-030fcd8fb826 64607 null ./bin/replace hello,hi
+2026/12/05 17:45:21 Received StartTaskRequest: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  executable:"./bin/grep"  args:"hello"  next_stage_tasks:{task_id:"61b654df-b9db-4a34-bb5c-5502ae17f115"  ip:"localhost"  port:64606}  next_stage_tasks:{task_id:"fc40b347-e88a-42fc-81f1-030fcd8fb826"  ip:"localhost"  port:64607}
+2026/12/05 17:45:21 Started operator: ./bin/worker task 510d4940-569f-4f19-ac23-bb705206f135 1 5a59a479-9c67-4a43-b8cb-2d819049f453 64608 [{"task_id":"61b654df-b9db-4a34-bb5c-5502ae17f115","ip":"localhost","port":64606},{"task_id":"fc40b347-e88a-42fc-81f1-030fcd8fb826","ip":"localhost","port":64607}] ./bin/grep hello
+2026/12/05 17:45:21 Received StartTaskRequest: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  executable:"./bin/grep"  args:"hello"  next_stage_tasks:{task_id:"61b654df-b9db-4a34-bb5c-5502ae17f115"  ip:"localhost"  port:64606}  next_stage_tasks:{task_id:"fc40b347-e88a-42fc-81f1-030fcd8fb826"  ip:"localhost"  port:64607}
+2026/12/05 17:45:21 Starting task 61b654df-b9db-4a34-bb5c-5502ae17f115, run=510d4940-569f-4f19-ac23-bb705206f135, stage=2, port=64606, next_tasks=0, output_file="output.txt"
+2026/12/05 17:45:21 Started operator: ./bin/worker task 510d4940-569f-4f19-ac23-bb705206f135 1 fb224ac2-3296-44bc-8a6a-6d52aa195cb1 64609 [{"task_id":"61b654df-b9db-4a34-bb5c-5502ae17f115","ip":"localhost","port":64606},{"task_id":"fc40b347-e88a-42fc-81f1-030fcd8fb826","ip":"localhost","port":64607}] ./bin/grep hello
+2026/12/05 17:45:21 Starting task fc40b347-e88a-42fc-81f1-030fcd8fb826, run=510d4940-569f-4f19-ac23-bb705206f135, stage=2, port=64607, next_tasks=0, output_file="output.txt"
+2026/12/05 17:45:21 3. gRPC server started on port 64606
+2026/12/05 17:45:21 3. gRPC server started on port 64607
+2026/12/05 17:45:21 Starting task 5a59a479-9c67-4a43-b8cb-2d819049f453, run=510d4940-569f-4f19-ac23-bb705206f135, stage=1, port=64608, next_tasks=2, output_file=""
+2026/12/05 17:45:21 3. gRPC server started on port 64608
+2026/12/05 17:45:21 Starting task fb224ac2-3296-44bc-8a6a-6d52aa195cb1, run=510d4940-569f-4f19-ac23-bb705206f135, stage=1, port=64609, next_tasks=2, output_file=""
+2026/12/05 17:45:21 3. gRPC server started on port 64609
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  task_id:"fb224ac2-3296-44bc-8a6a-6d52aa195cb1"  tuple:{msgID:"9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b"  key:"1"  value:"hello"}
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  task_id:"5a59a479-9c67-4a43-b8cb-2d819049f453"  tuple:{msgID:"adfb21a7b2d4a9126b310dda270167114ad9740cde855a0c3623fb55d40b78cb"  key:"2"  value:"world"}
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  task_id:"fb224ac2-3296-44bc-8a6a-6d52aa195cb1"  tuple:{msgID:"5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea"  key:"3"  value:"helloworld"}
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:1  task_id:"5a59a479-9c67-4a43-b8cb-2d819049f453"  tuple:{msgID:"d6aa2d943faf3262595b36e19827722b6d38275678f5161d0815b5c9d9a737b7"  key:"4"  value:"hello bye"}
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:2  task_id:"61b654df-b9db-4a34-bb5c-5502ae17f115"  tuple:{msgID:"d6aa2d943faf3262595b36e19827722b6d38275678f5161d0815b5c9d9a737b7"  key:"4"  value:"hello bye"}
+2026/12/05 17:45:21 Final stage output for task 61b654df-b9db-4a34-bb5c-5502ae17f115: msgID:"d6aa2d943faf3262595b36e19827722b6d38275678f5161d0815b5c9d9a737b7"  key:"4"  value:"hi bye"
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:2  task_id:"fc40b347-e88a-42fc-81f1-030fcd8fb826"  tuple:{msgID:"9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b"  key:"1"  value:"hello"}
+2026/12/05 17:45:21 Final stage output for task fc40b347-e88a-42fc-81f1-030fcd8fb826: msgID:"9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b"  key:"1"  value:"hi"
+2026/12/05 17:45:21 Received ConsumeTuple request: run_id:"510d4940-569f-4f19-ac23-bb705206f135"  stage_id:2  task_id:"fc40b347-e88a-42fc-81f1-030fcd8fb826"  tuple:{msgID:"5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea"  key:"3"  value:"helloworld"}
+2026/12/05 17:45:21 Final stage output for task fc40b347-e88a-42fc-81f1-030fcd8fb826: msgID:"5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea"  key:"3"  value:"hiworld"
+2026/12/05 17:45:21 Received termination signal, stopping task 61b654df-b9db-4a34-bb5c-5502ae17f115
+2026/12/05 17:45:21 Operator output closed for task 61b654df-b9db-4a34-bb5c-5502ae17f115
+2026/12/05 17:45:21 Received termination signal, stopping task fc40b347-e88a-42fc-81f1-030fcd8fb826
+2026/12/05 17:45:21 Operator output closed for task fc40b347-e88a-42fc-81f1-030fcd8fb826
+2026/12/05 17:45:21 Received termination signal, stopping task 5a59a479-9c67-4a43-b8cb-2d819049f453
+2026/12/05 17:45:21 Operator output closed for task 5a59a479-9c67-4a43-b8cb-2d819049f453
+2026/12/05 17:45:21 Received termination signal, stopping task fb224ac2-3296-44bc-8a6a-6d52aa195cb1
+2026/12/05 17:45:21 Operator output closed for task fb224ac2-3296-44bc-8a6a-6d52aa195cb1

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	pb "rainstorm/proto"
 	"regexp"
+	"rainstorm/internal/types"
 )
 
 func main() {
@@ -28,19 +28,21 @@ func main() {
 			continue
 		}
 
-		var t pb.Tuple
+		var t types.OperatorTuple
 		if err := json.Unmarshal(line, &t); err != nil {
 			fmt.Fprintf(os.Stderr, "invalid tuple JSON %q: %v\n", string(line), err)
 			continue
 		}
 
+		outputs := make([]types.OperatorTuple, 0, 1)
 		if re.MatchString(t.Value) {
-			out, err := json.Marshal(&t)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "error marshaling tuple: %v\n", err)
-				continue
-			}
-			fmt.Println(string(out))
+			outputs = append(outputs, t)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(types.OperatorResult{
+			InputMsgID: t.MsgID,
+			Outputs:    outputs,
+		}); err != nil {
+			fmt.Fprintf(os.Stderr, "error writing operator result: %v\n", err)
 		}
 	}
 

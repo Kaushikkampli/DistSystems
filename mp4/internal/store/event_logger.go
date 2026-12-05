@@ -11,7 +11,7 @@ import (
 type EventLogger struct {
 	file     *os.File
 	filePath string
-	mu       sync.Mutex
+	mu       *sync.Mutex
 }
 
 func NewEventLogger(filePath string) (*EventLogger, error) {
@@ -29,6 +29,7 @@ func NewEventLogger(filePath string) (*EventLogger, error) {
 	return &EventLogger{
 		file:     file,
 		filePath: filePath,
+		mu:       &sync.Mutex{},
 	}, nil
 }
 

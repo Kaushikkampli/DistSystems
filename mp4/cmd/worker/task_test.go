@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"rainstorm/internal/helper"
+	"rainstorm/internal/store"
+	"rainstorm/internal/types"
 	pb "rainstorm/proto"
 
 	"google.golang.org/grpc"
@@ -22,16 +25,50 @@ func (m *mockTaskClient) ConsumeTuple(ctx context.Context, in *pb.ConsumeTupleRe
 	return &pb.ConsumeTupleResponse{Accepted: true}, nil
 }
 
+func newTestEventLogger(t *testing.T) (*store.EventLogger, string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "events.jsonl")
+	logger, err := store.NewEventLogger(path)
+	if err != nil {
+		t.Fatalf("failed creating event logger: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := logger.Close(); err != nil {
+			t.Errorf("failed closing event logger: %v", err)
+		}
+	})
+	return logger, path
+}
+
+func readTestLogEntries(t *testing.T, path string) []types.LogEntry {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("failed reading event log: %v", err)
+	}
+	var entries []types.LogEntry
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var entry types.LogEntry
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			t.Fatalf("failed decoding event log entry %q: %v", line, err)
+		}
+		entries = append(entries, entry)
+	}
+	return entries
+}
+
 func TestReadOperatorOutputAndForwardTuple(t *testing.T) {
 	c0 := &mockTaskClient{}
 	c1 := &mockTaskClient{}
+	eventLogger, eventLogPath := newTestEventLogger(t)
 
 	stdoutData := strings.Join([]string{
-		`{"msgID":"m1","key":"k1","value":"hello"}`,
+		`{"input_msg_id":"m1","outputs":[{"msgID":"m1","key":"k1","value":"hello"}]}`,
 		``,
 		`not-json`,
-		`{"msgID":"m2","key":"","value":"world"}`,
-		`{"msgID":"m3","key":"","value":"again"}`,
+		`{"input_msg_id":"m2","outputs":[{"msgID":"m2","key":"","value":"world"}]}`,
+		`{"input_msg_id":"m3","outputs":[{"msgID":"m3","key":"","value":"again"}]}`,
+		`{"input_msg_id":"m4","outputs":[]}`,
 	}, "\n")
 
 	task := &Task{
@@ -39,6 +76,13 @@ func TestReadOperatorOutputAndForwardTuple(t *testing.T) {
 		StageID: 1,
 		TaskID:  "task-1",
 		Stdout:  strings.NewReader(stdoutData),
+		EventLogger: eventLogger,
+		PendingInputs: map[string]types.Tuple{
+			"m1": {MsgID: "m1", Key: "k1", Value: "original-1"},
+			"m2": {MsgID: "m2", Key: "k2", Value: "original-2"},
+			"m3": {MsgID: "m3", Key: "k3", Value: "original-3"},
+			"m4": {MsgID: "m4", Key: "k4", Value: "filtered"},
+		},
 		NextStageTasks: []*pb.TaskAddress{
 			{TaskId: "next-0"},
 			{TaskId: "next-1"},
@@ -89,13 +133,35 @@ func TestReadOperatorOutputAndForwardTuple(t *testing.T) {
 		t.Errorf("expected tuples with identical key to route to same partition, got m2->%d and m3->%d",
 			gotByMsgID["m2"], gotByMsgID["m3"])
 	}
+	if len(task.PendingInputs) != 0 {
+		t.Errorf("expected processed inputs to be removed from pending map, got %d", len(task.PendingInputs))
+	}
+	if err := eventLogger.Close(); err != nil {
+		t.Fatalf("failed closing event logger: %v", err)
+	}
+	entries := readTestLogEntries(t, eventLogPath)
+	if len(entries) != 4 {
+		t.Fatalf("expected 4 processed events, got %d", len(entries))
+	}
+	for _, entry := range entries {
+		if entry.EventType != types.EventTypeProcessed || entry.Input == nil {
+			t.Errorf("expected processed event with input, got %+v", entry)
+		}
+		if entry.MsgID == "m4" && len(entry.Outputs) != 0 {
+			t.Errorf("expected filtered input m4 to have no outputs, got %+v", entry.Outputs)
+		}
+		if entry.MsgID == "m1" && (entry.Input.Value != "original-1" || len(entry.Outputs) != 1 || entry.Outputs[0].Value != "hello") {
+			t.Errorf("processed event did not associate input and output: %+v", entry)
+		}
+	}
 }
 
 func TestReadOperatorOutputWritesFinalFile(t *testing.T) {
 	outPath := filepath.Join(t.TempDir(), "result.txt")
+	eventLogger, _ := newTestEventLogger(t)
 	stdoutData := strings.Join([]string{
-		`{"msgID":"m1","key":"1","value":"hi"}`,
-		`{"msgID":"m2","key":"2","value":"there"}`,
+		`{"input_msg_id":"m1","outputs":[{"msgID":"m1","key":"1","value":"hi"}]}`,
+		`{"input_msg_id":"m2","outputs":[{"msgID":"m2","key":"2","value":"there"}]}`,
 	}, "\n")
 
 	task := &Task{
@@ -104,6 +170,11 @@ func TestReadOperatorOutputWritesFinalFile(t *testing.T) {
 		TaskID:     "task-final",
 		Stdout:     strings.NewReader(stdoutData),
 		OutputFile: outPath,
+		EventLogger: eventLogger,
+		PendingInputs: map[string]types.Tuple{
+			"m1": {MsgID: "m1", Key: "1", Value: "before-hi"},
+			"m2": {MsgID: "m2", Key: "2", Value: "before-there"},
+		},
 	}
 
 	task.readOperatorOutput()

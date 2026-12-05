@@ -37,7 +37,7 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 
 		// Create a tuple with the line content and line number
 		tuple := types.Tuple{
-			MsgID: helper.GenerateSHA256Hash(req.RunId + line),
+			MsgID: helper.GenerateSHA256Hash(req.RunId + strconv.Itoa(lineNumber)),
 			Key:   strconv.Itoa(lineNumber),
 			Value: line,
 		}

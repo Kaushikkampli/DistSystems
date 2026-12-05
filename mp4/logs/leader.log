@@ -1,9 +1,9 @@
 I am the leader!
-Parsed config: &{LeaderHost:localhost LeaderPort:9000 SourceHost:localhost SourcePort:9001 WorkerPort:9002 Nodes:[{HostName:localhost LogFile:machine.1.log}] SourceClient:0x4baf504a0f10 Workers:[{Host:localhost Client:0x4baf504a1130}]}
-2026/11/30 20:36:16 Leader server listening on port 9000
-2026/11/30 20:36:16 Received SubmitRun request: num_stages:2 tasks_per_stage:2 input_file:"input.txt" output_file:"output.txt" stage_ops:{operation:"./bin/grep" args:"hello"} stage_ops:{operation:"./bin/replace" args:"hello,hi"}
-2026/11/30 20:36:16 Scheduled stage 2 task 486f1af5-ce92-4d51-9611-af3d19a37f1f on worker localhost (localhost:64424)
-2026/11/30 20:36:16 Scheduled stage 2 task aa54f297-87c1-43e6-9c59-a9f569d41343 on worker localhost (localhost:64425)
-2026/11/30 20:36:16 Scheduled stage 1 task 513d3787-b12d-4203-b2ba-ae4eee33a0a4 on worker localhost (localhost:64426)
-2026/11/30 20:36:16 Scheduled stage 1 task 75aafe08-9cb1-4ccb-b8ce-9a65cce46e35 on worker localhost (localhost:64427)
-2026/11/30 20:36:16 Run submitted successfully for input file: input.txt
+Parsed config: &{LeaderHost:localhost LeaderPort:9000 SourceHost:localhost SourcePort:9001 WorkerPort:9002 Nodes:[{HostName:localhost LogFile:machine.1.log}] SourceClient:0x40b264822f10 Workers:[{Host:localhost Client:0x40b264823130}]}
+2026/12/05 17:45:21 Leader server listening on port 9000
+2026/12/05 17:45:21 Received SubmitRun request: num_stages:2  tasks_per_stage:2  input_file:"input.txt"  output_file:"output.txt"  stage_ops:{operation:"./bin/grep"  args:"hello"}  stage_ops:{operation:"./bin/replace"  args:"hello,hi"}
+2026/12/05 17:45:21 Scheduled stage 2 task 61b654df-b9db-4a34-bb5c-5502ae17f115 on worker localhost (localhost:64606)
+2026/12/05 17:45:21 Scheduled stage 2 task fc40b347-e88a-42fc-81f1-030fcd8fb826 on worker localhost (localhost:64607)
+2026/12/05 17:45:21 Scheduled stage 1 task 5a59a479-9c67-4a43-b8cb-2d819049f453 on worker localhost (localhost:64608)
+2026/12/05 17:45:21 Scheduled stage 1 task fb224ac2-3296-44bc-8a6a-6d52aa195cb1 on worker localhost (localhost:64609)
+2026/12/05 17:45:21 Run submitted successfully for input file: input.txt

@@ -39,6 +39,7 @@ type Task struct {
 type EventType string
 
 const (
+	EventTypeReceived  EventType = "RECEIVED"
 	EventTypeProcessed EventType = "PROCESSED"
 	EventTypeSent      EventType = "SENT"
 	EventTypeAcked     EventType = "ACKED"
@@ -48,5 +49,18 @@ type LogEntry struct {
 	MsgID     string
 	EventType EventType
 	Tuple     *Tuple
+	Input     *Tuple
+	Outputs   []Tuple
 	Timestamp int64
+}
+
+type OperatorResult struct {
+	InputMsgID string          `json:"input_msg_id"`
+	Outputs    []OperatorTuple `json:"outputs"`
+}
+
+type OperatorTuple struct {
+	MsgID string `json:"msgID"`
+	Key   string `json:"key"`
+	Value string `json:"value"`
 }
