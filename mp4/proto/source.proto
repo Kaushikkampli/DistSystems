@@ -15,6 +15,7 @@ message ProduceRequest {
     string run_id = 1;
     string input_file = 2;
     repeated TaskAddress stage1_tasks = 3;
+    int32 input_rate = 4;
 }
 
 message ProduceResponse {

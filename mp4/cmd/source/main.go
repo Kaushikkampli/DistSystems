@@ -89,21 +89,23 @@ func (s *Source) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.Produ
 	s.runs[req.RunId] = runState
 	s.runsMu.Unlock()
 
-	defer func() {
-		s.runsMu.Lock()
-		delete(s.runs, req.RunId)
-		s.runsMu.Unlock()
+	go func() {
+		defer func() {
+			s.runsMu.Lock()
+			delete(s.runs, req.RunId)
+			s.runsMu.Unlock()
 
-		runState.mu.Lock()
-		for _, conn := range runState.conns {
-			if conn != nil {
-				_ = conn.Close()
+			runState.mu.Lock()
+			for _, conn := range runState.conns {
+				if conn != nil {
+					_ = conn.Close()
+				}
 			}
-		}
-		runState.mu.Unlock()
-	}()
+			runState.mu.Unlock()
+		}()
 
-	produceTuples(ctx, req.InputFile, req.RunId, runState)
+		produceTuples(context.Background(), req.InputFile, req.RunId, int(req.InputRate), runState)
+	}()
 
 	return &pb.ProduceResponse{Accepted: true}, nil
 }

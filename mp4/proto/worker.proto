@@ -21,6 +21,9 @@ message StartTaskRequest {
     repeated TaskAddress next_stage_tasks = 5;
     string output_file = 6;
     string task_id = 7;
+    bool key_by_csv_col = 8;
+    int32 partition_col = 9;
+    bool exactly_once = 10;
 }
 
 message StartTaskResponse {
@@ -28,6 +31,7 @@ message StartTaskResponse {
     string task_id = 2;
     TaskAddress task = 3;
     int32 pid = 4;
+    string audit_file = 5;
 }
 
 
@@ -58,6 +62,9 @@ message WorkerTaskInfo {
     int32 stage_id = 2;
     string task_id = 3;
     int32 pid = 4;
+    string audit_file = 5;
+    uint64 input_count = 6;
+    uint64 rejected_dups = 7;
 }
 
 message GetTasksResponse {

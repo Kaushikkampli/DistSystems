@@ -14,9 +14,11 @@ import (
 	pb "rainstorm/proto"
 	"sync"
 	"syscall"
+	"time"
 	"uuid"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 	"gopkg.in/yaml.v3"
 )
 
@@ -126,12 +128,21 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 	args = append(args, req.Executable)
 	args = append(args, req.Args...)
 
+	auditFile := fmt.Sprintf("audit_logs/task_%s_s%d_%d.log", taskID, req.StageId, time.Now().UnixNano())
 	cmd := exec.Command(os.Args[0], args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	env := append(os.Environ(),
+		"AUDIT_FILE="+auditFile,
+		fmt.Sprintf("EXACTLY_ONCE=%t", req.GetExactlyOnce()),
+	)
 	if req.OutputFile != "" {
-		cmd.Env = append(os.Environ(), "OUTPUT_FILE="+req.OutputFile)
+		env = append(env, "OUTPUT_FILE="+req.OutputFile)
 	}
+	if req.GetKeyByCsvCol() {
+		env = append(env, fmt.Sprintf("PARTITION_COL=%d", req.GetPartitionCol()))
+	}
+	cmd.Env = env
 	if err := cmd.Start(); err != nil {
 		log.Printf("Error starting operator: %v\n", err)
 		return nil, err
@@ -139,7 +150,9 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 
 	w.TasksMu.Lock()
 	w.Tasks[taskKey] = &types.Task{
-		Cmd: cmd,
+		Cmd:       cmd,
+		Port:      port,
+		AuditFile: auditFile,
 	}
 	w.TasksMu.Unlock()
 
@@ -159,8 +172,9 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 			Port:   int32(port),
 			TaskId: taskKey.TaskID,
 		},
-		TaskId: taskKey.TaskID,
-		Pid:    int32(cmd.Process.Pid),
+		TaskId:    taskKey.TaskID,
+		Pid:       int32(cmd.Process.Pid),
+		AuditFile: auditFile,
 	}, nil
 }
 
@@ -237,20 +251,62 @@ func (w *Worker) KillTask(ctx context.Context, req *pb.KillTaskRequest) (*pb.Kil
 }
 
 func (w *Worker) GetTasks(ctx context.Context, req *pb.GetTasksRequest) (*pb.GetTasksResponse, error) {
-	w.TasksMu.Lock()
-	defer w.TasksMu.Unlock()
+	type taskSnapshot struct {
+		key       types.TaskKey
+		pid       int32
+		port      int
+		auditFile string
+	}
 
-	tasks := make([]*pb.WorkerTaskInfo, 0, len(w.Tasks))
+	w.TasksMu.Lock()
+	snaps := make([]taskSnapshot, 0, len(w.Tasks))
 	for key, task := range w.Tasks {
 		var pid int32
-		if task != nil && task.Cmd != nil && task.Cmd.Process != nil {
-			pid = int32(task.Cmd.Process.Pid)
+		var port int
+		var auditFile string
+		if task != nil {
+			port = task.Port
+			auditFile = task.AuditFile
+			if task.Cmd != nil && task.Cmd.Process != nil {
+				pid = int32(task.Cmd.Process.Pid)
+			}
+		}
+		snaps = append(snaps, taskSnapshot{
+			key:       key,
+			pid:       pid,
+			port:      port,
+			auditFile: auditFile,
+		})
+	}
+	w.TasksMu.Unlock()
+
+	tasks := make([]*pb.WorkerTaskInfo, 0, len(snaps))
+	for _, snap := range snaps {
+		var inputCount, rejectedDups uint64
+		if snap.port > 0 {
+			conn, err := grpc.NewClient(
+				fmt.Sprintf("localhost:%d", snap.port),
+				grpc.WithTransportCredentials(insecure.NewCredentials()),
+			)
+			if err == nil {
+				statsCtx, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
+				stats, err := pb.NewTaskServiceClient(conn).GetStats(statsCtx, &pb.GetStatsRequest{})
+				cancel()
+				_ = conn.Close()
+				if err == nil && stats != nil {
+					inputCount = stats.InputCount
+					rejectedDups = stats.RejectedDups
+				}
+			}
 		}
 		tasks = append(tasks, &pb.WorkerTaskInfo{
-			RunId:   key.RunID,
-			StageId: key.StageID,
-			TaskId:  key.TaskID,
-			Pid:     pid,
+			RunId:        snap.key.RunID,
+			StageId:      snap.key.StageID,
+			TaskId:       snap.key.TaskID,
+			Pid:          snap.pid,
+			AuditFile:    snap.auditFile,
+			InputCount:   inputCount,
+			RejectedDups: rejectedDups,
 		})
 	}
 	return &pb.GetTasksResponse{Tasks: tasks}, nil

@@ -26,6 +26,7 @@ type ProduceRequest struct {
 	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
 	InputFile     string                 `protobuf:"bytes,2,opt,name=input_file,json=inputFile,proto3" json:"input_file,omitempty"`
 	Stage1Tasks   []*TaskAddress         `protobuf:"bytes,3,rep,name=stage1_tasks,json=stage1Tasks,proto3" json:"stage1_tasks,omitempty"`
+	InputRate     int32                  `protobuf:"varint,4,opt,name=input_rate,json=inputRate,proto3" json:"input_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -79,6 +80,13 @@ func (x *ProduceRequest) GetStage1Tasks() []*TaskAddress {
 		return x.Stage1Tasks
 	}
 	return nil
+}
+
+func (x *ProduceRequest) GetInputRate() int32 {
+	if x != nil {
+		return x.InputRate
+	}
+	return 0
 }
 
 type ProduceResponse struct {
@@ -225,12 +233,14 @@ var File_proto_source_proto protoreflect.FileDescriptor
 
 const file_proto_source_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/source.proto\x12\trainstorm\x1a\x12proto/common.proto\"\x81\x01\n" +
+	"\x12proto/source.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xa0\x01\n" +
 	"\x0eProduceRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1d\n" +
 	"\n" +
 	"input_file\x18\x02 \x01(\tR\tinputFile\x129\n" +
-	"\fstage1_tasks\x18\x03 \x03(\v2\x16.rainstorm.TaskAddressR\vstage1Tasks\"-\n" +
+	"\fstage1_tasks\x18\x03 \x03(\v2\x16.rainstorm.TaskAddressR\vstage1Tasks\x12\x1d\n" +
+	"\n" +
+	"input_rate\x18\x04 \x01(\x05R\tinputRate\"-\n" +
 	"\x0fProduceResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\"l\n" +
 	"\x18UpdateStage1TasksRequest\x12\x15\n" +

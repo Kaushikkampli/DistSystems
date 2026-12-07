@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	TaskService_ConsumeTuple_FullMethodName         = "/rainstorm.TaskService/ConsumeTuple"
 	TaskService_UpdateNextStageTasks_FullMethodName = "/rainstorm.TaskService/UpdateNextStageTasks"
+	TaskService_GetStats_FullMethodName             = "/rainstorm.TaskService/GetStats"
 )
 
 // TaskServiceClient is the client API for TaskService service.
@@ -29,6 +30,7 @@ const (
 type TaskServiceClient interface {
 	ConsumeTuple(ctx context.Context, in *ConsumeTupleRequest, opts ...grpc.CallOption) (*ConsumeTupleResponse, error)
 	UpdateNextStageTasks(ctx context.Context, in *UpdateNextStageTasksRequest, opts ...grpc.CallOption) (*UpdateNextStageTasksResponse, error)
+	GetStats(ctx context.Context, in *GetStatsRequest, opts ...grpc.CallOption) (*GetStatsResponse, error)
 }
 
 type taskServiceClient struct {
@@ -59,12 +61,23 @@ func (c *taskServiceClient) UpdateNextStageTasks(ctx context.Context, in *Update
 	return out, nil
 }
 
+func (c *taskServiceClient) GetStats(ctx context.Context, in *GetStatsRequest, opts ...grpc.CallOption) (*GetStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetStatsResponse)
+	err := c.cc.Invoke(ctx, TaskService_GetStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TaskServiceServer is the server API for TaskService service.
 // All implementations must embed UnimplementedTaskServiceServer
 // for forward compatibility.
 type TaskServiceServer interface {
 	ConsumeTuple(context.Context, *ConsumeTupleRequest) (*ConsumeTupleResponse, error)
 	UpdateNextStageTasks(context.Context, *UpdateNextStageTasksRequest) (*UpdateNextStageTasksResponse, error)
+	GetStats(context.Context, *GetStatsRequest) (*GetStatsResponse, error)
 	mustEmbedUnimplementedTaskServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedTaskServiceServer) ConsumeTuple(context.Context, *ConsumeTupl
 }
 func (UnimplementedTaskServiceServer) UpdateNextStageTasks(context.Context, *UpdateNextStageTasksRequest) (*UpdateNextStageTasksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateNextStageTasks not implemented")
+}
+func (UnimplementedTaskServiceServer) GetStats(context.Context, *GetStatsRequest) (*GetStatsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStats not implemented")
 }
 func (UnimplementedTaskServiceServer) mustEmbedUnimplementedTaskServiceServer() {}
 func (UnimplementedTaskServiceServer) testEmbeddedByValue()                     {}
@@ -138,6 +154,24 @@ func _TaskService_UpdateNextStageTasks_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TaskService_GetStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TaskServiceServer).GetStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TaskService_GetStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TaskServiceServer).GetStats(ctx, req.(*GetStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TaskService_ServiceDesc is the grpc.ServiceDesc for TaskService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var TaskService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateNextStageTasks",
 			Handler:    _TaskService_UpdateNextStageTasks_Handler,
+		},
+		{
+			MethodName: "GetStats",
+			Handler:    _TaskService_GetStats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

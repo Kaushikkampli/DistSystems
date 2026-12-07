@@ -69,6 +69,7 @@ func loadKeyStoreFromLog() error {
 
 	loaded := make(map[string]StoreEntry)
 	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
 	for scanner.Scan() {
 		var entry StoreEntry
 		if err := json.Unmarshal(scanner.Bytes(), &entry); err != nil {

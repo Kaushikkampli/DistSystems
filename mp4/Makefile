@@ -18,6 +18,10 @@ build:
 	go build -o bin/kill_task ./cmd/kill_task
 	go build -o bin/dump_log ./cmd/dump_log
 	go build -o bin/terminate_run ./cmd/terminate_run
+	go build -o bin/identity ./cmd/identity
+	go build -o bin/filter ./cmd/filter
+	go build -o bin/fields ./cmd/fields
+	go build -o bin/aggregate ./cmd/aggregate
 
 test:
 	go test -count=1 ./...

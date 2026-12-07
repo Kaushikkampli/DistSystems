@@ -229,6 +229,94 @@ func (x *UpdateNextStageTasksResponse) GetAccepted() bool {
 	return false
 }
 
+type GetStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsRequest) Reset() {
+	*x = GetStatsRequest{}
+	mi := &file_proto_task_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsRequest) ProtoMessage() {}
+
+func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_task_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetStatsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_task_proto_rawDescGZIP(), []int{4}
+}
+
+type GetStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InputCount    uint64                 `protobuf:"varint,1,opt,name=input_count,json=inputCount,proto3" json:"input_count,omitempty"`
+	RejectedDups  uint64                 `protobuf:"varint,2,opt,name=rejected_dups,json=rejectedDups,proto3" json:"rejected_dups,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsResponse) Reset() {
+	*x = GetStatsResponse{}
+	mi := &file_proto_task_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsResponse) ProtoMessage() {}
+
+func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_task_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsResponse.ProtoReflect.Descriptor instead.
+func (*GetStatsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_task_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetStatsResponse) GetInputCount() uint64 {
+	if x != nil {
+		return x.InputCount
+	}
+	return 0
+}
+
+func (x *GetStatsResponse) GetRejectedDups() uint64 {
+	if x != nil {
+		return x.RejectedDups
+	}
+	return 0
+}
+
 var File_proto_task_proto protoreflect.FileDescriptor
 
 const file_proto_task_proto_rawDesc = "" +
@@ -245,10 +333,16 @@ const file_proto_task_proto_rawDesc = "" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12@\n" +
 	"\x10next_stage_tasks\x18\x02 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\":\n" +
 	"\x1cUpdateNextStageTasksResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted2\xc7\x01\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"\x11\n" +
+	"\x0fGetStatsRequest\"X\n" +
+	"\x10GetStatsResponse\x12\x1f\n" +
+	"\vinput_count\x18\x01 \x01(\x04R\n" +
+	"inputCount\x12#\n" +
+	"\rrejected_dups\x18\x02 \x01(\x04R\frejectedDups2\x8c\x02\n" +
 	"\vTaskService\x12O\n" +
 	"\fConsumeTuple\x12\x1e.rainstorm.ConsumeTupleRequest\x1a\x1f.rainstorm.ConsumeTupleResponse\x12g\n" +
-	"\x14UpdateNextStageTasks\x12&.rainstorm.UpdateNextStageTasksRequest\x1a'.rainstorm.UpdateNextStageTasksResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\x14UpdateNextStageTasks\x12&.rainstorm.UpdateNextStageTasksRequest\x1a'.rainstorm.UpdateNextStageTasksResponse\x12C\n" +
+	"\bGetStats\x12\x1a.rainstorm.GetStatsRequest\x1a\x1b.rainstorm.GetStatsResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_task_proto_rawDescOnce sync.Once
@@ -262,24 +356,28 @@ func file_proto_task_proto_rawDescGZIP() []byte {
 	return file_proto_task_proto_rawDescData
 }
 
-var file_proto_task_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_proto_task_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_proto_task_proto_goTypes = []any{
 	(*ConsumeTupleRequest)(nil),          // 0: rainstorm.ConsumeTupleRequest
 	(*ConsumeTupleResponse)(nil),         // 1: rainstorm.ConsumeTupleResponse
 	(*UpdateNextStageTasksRequest)(nil),  // 2: rainstorm.UpdateNextStageTasksRequest
 	(*UpdateNextStageTasksResponse)(nil), // 3: rainstorm.UpdateNextStageTasksResponse
-	(*Tuple)(nil),                        // 4: rainstorm.Tuple
-	(*TaskAddress)(nil),                  // 5: rainstorm.TaskAddress
+	(*GetStatsRequest)(nil),              // 4: rainstorm.GetStatsRequest
+	(*GetStatsResponse)(nil),             // 5: rainstorm.GetStatsResponse
+	(*Tuple)(nil),                        // 6: rainstorm.Tuple
+	(*TaskAddress)(nil),                  // 7: rainstorm.TaskAddress
 }
 var file_proto_task_proto_depIdxs = []int32{
-	4, // 0: rainstorm.ConsumeTupleRequest.tuple:type_name -> rainstorm.Tuple
-	5, // 1: rainstorm.UpdateNextStageTasksRequest.next_stage_tasks:type_name -> rainstorm.TaskAddress
+	6, // 0: rainstorm.ConsumeTupleRequest.tuple:type_name -> rainstorm.Tuple
+	7, // 1: rainstorm.UpdateNextStageTasksRequest.next_stage_tasks:type_name -> rainstorm.TaskAddress
 	0, // 2: rainstorm.TaskService.ConsumeTuple:input_type -> rainstorm.ConsumeTupleRequest
 	2, // 3: rainstorm.TaskService.UpdateNextStageTasks:input_type -> rainstorm.UpdateNextStageTasksRequest
-	1, // 4: rainstorm.TaskService.ConsumeTuple:output_type -> rainstorm.ConsumeTupleResponse
-	3, // 5: rainstorm.TaskService.UpdateNextStageTasks:output_type -> rainstorm.UpdateNextStageTasksResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
+	4, // 4: rainstorm.TaskService.GetStats:input_type -> rainstorm.GetStatsRequest
+	1, // 5: rainstorm.TaskService.ConsumeTuple:output_type -> rainstorm.ConsumeTupleResponse
+	3, // 6: rainstorm.TaskService.UpdateNextStageTasks:output_type -> rainstorm.UpdateNextStageTasksResponse
+	5, // 7: rainstorm.TaskService.GetStats:output_type -> rainstorm.GetStatsResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -297,7 +395,7 @@ func file_proto_task_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_task_proto_rawDesc), len(file_proto_task_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -30,6 +30,9 @@ type StartTaskRequest struct {
 	NextStageTasks []*TaskAddress         `protobuf:"bytes,5,rep,name=next_stage_tasks,json=nextStageTasks,proto3" json:"next_stage_tasks,omitempty"`
 	OutputFile     string                 `protobuf:"bytes,6,opt,name=output_file,json=outputFile,proto3" json:"output_file,omitempty"`
 	TaskId         string                 `protobuf:"bytes,7,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	KeyByCsvCol    bool                   `protobuf:"varint,8,opt,name=key_by_csv_col,json=keyByCsvCol,proto3" json:"key_by_csv_col,omitempty"`
+	PartitionCol   int32                  `protobuf:"varint,9,opt,name=partition_col,json=partitionCol,proto3" json:"partition_col,omitempty"`
+	ExactlyOnce    bool                   `protobuf:"varint,10,opt,name=exactly_once,json=exactlyOnce,proto3" json:"exactly_once,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -113,12 +116,34 @@ func (x *StartTaskRequest) GetTaskId() string {
 	return ""
 }
 
+func (x *StartTaskRequest) GetKeyByCsvCol() bool {
+	if x != nil {
+		return x.KeyByCsvCol
+	}
+	return false
+}
+
+func (x *StartTaskRequest) GetPartitionCol() int32 {
+	if x != nil {
+		return x.PartitionCol
+	}
+	return 0
+}
+
+func (x *StartTaskRequest) GetExactlyOnce() bool {
+	if x != nil {
+		return x.ExactlyOnce
+	}
+	return false
+}
+
 type StartTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
 	TaskId        string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	Task          *TaskAddress           `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
 	Pid           int32                  `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
+	AuditFile     string                 `protobuf:"bytes,5,opt,name=audit_file,json=auditFile,proto3" json:"audit_file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -179,6 +204,13 @@ func (x *StartTaskResponse) GetPid() int32 {
 		return x.Pid
 	}
 	return 0
+}
+
+func (x *StartTaskResponse) GetAuditFile() string {
+	if x != nil {
+		return x.AuditFile
+	}
+	return ""
 }
 
 type StopTaskRequest struct {
@@ -423,6 +455,9 @@ type WorkerTaskInfo struct {
 	StageId       int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
 	TaskId        string                 `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	Pid           int32                  `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
+	AuditFile     string                 `protobuf:"bytes,5,opt,name=audit_file,json=auditFile,proto3" json:"audit_file,omitempty"`
+	InputCount    uint64                 `protobuf:"varint,6,opt,name=input_count,json=inputCount,proto3" json:"input_count,omitempty"`
+	RejectedDups  uint64                 `protobuf:"varint,7,opt,name=rejected_dups,json=rejectedDups,proto3" json:"rejected_dups,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -485,6 +520,27 @@ func (x *WorkerTaskInfo) GetPid() int32 {
 	return 0
 }
 
+func (x *WorkerTaskInfo) GetAuditFile() string {
+	if x != nil {
+		return x.AuditFile
+	}
+	return ""
+}
+
+func (x *WorkerTaskInfo) GetInputCount() uint64 {
+	if x != nil {
+		return x.InputCount
+	}
+	return 0
+}
+
+func (x *WorkerTaskInfo) GetRejectedDups() uint64 {
+	if x != nil {
+		return x.RejectedDups
+	}
+	return 0
+}
+
 type GetTasksResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Tasks         []*WorkerTaskInfo      `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
@@ -533,7 +589,7 @@ var File_proto_worker_proto protoreflect.FileDescriptor
 
 const file_proto_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xf4\x01\n" +
+	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xe1\x02\n" +
 	"\x10StartTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x1e\n" +
@@ -544,12 +600,18 @@ const file_proto_worker_proto_rawDesc = "" +
 	"\x10next_stage_tasks\x18\x05 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\x12\x1f\n" +
 	"\voutput_file\x18\x06 \x01(\tR\n" +
 	"outputFile\x12\x17\n" +
-	"\atask_id\x18\a \x01(\tR\x06taskId\"\x86\x01\n" +
+	"\atask_id\x18\a \x01(\tR\x06taskId\x12#\n" +
+	"\x0ekey_by_csv_col\x18\b \x01(\bR\vkeyByCsvCol\x12#\n" +
+	"\rpartition_col\x18\t \x01(\x05R\fpartitionCol\x12!\n" +
+	"\fexactly_once\x18\n" +
+	" \x01(\bR\vexactlyOnce\"\xa5\x01\n" +
 	"\x11StartTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12*\n" +
 	"\x04task\x18\x03 \x01(\v2\x16.rainstorm.TaskAddressR\x04task\x12\x10\n" +
-	"\x03pid\x18\x04 \x01(\x05R\x03pid\"\\\n" +
+	"\x03pid\x18\x04 \x01(\x05R\x03pid\x12\x1d\n" +
+	"\n" +
+	"audit_file\x18\x05 \x01(\tR\tauditFile\"\\\n" +
 	"\x0fStopTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
@@ -561,12 +623,17 @@ const file_proto_worker_proto_rawDesc = "" +
 	"\x10KillTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\"\x11\n" +
-	"\x0fGetTasksRequest\"m\n" +
+	"\x0fGetTasksRequest\"\xd2\x01\n" +
 	"\x0eWorkerTaskInfo\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
 	"\atask_id\x18\x03 \x01(\tR\x06taskId\x12\x10\n" +
-	"\x03pid\x18\x04 \x01(\x05R\x03pid\"C\n" +
+	"\x03pid\x18\x04 \x01(\x05R\x03pid\x12\x1d\n" +
+	"\n" +
+	"audit_file\x18\x05 \x01(\tR\tauditFile\x12\x1f\n" +
+	"\vinput_count\x18\x06 \x01(\x04R\n" +
+	"inputCount\x12#\n" +
+	"\rrejected_dups\x18\a \x01(\x04R\frejectedDups\"C\n" +
 	"\x10GetTasksResponse\x12/\n" +
 	"\x05tasks\x18\x01 \x03(\v2\x19.rainstorm.WorkerTaskInfoR\x05tasks2\xa6\x02\n" +
 	"\rWorkerService\x12F\n" +

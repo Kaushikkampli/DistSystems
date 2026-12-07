@@ -89,7 +89,11 @@ From your local `mp4/` directory:
 From a separate SSH shell on `8801` (or any VM):
 ```bash
 cd ~/DistSystems/mp4
+# Quick 4-line test:
 CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 2 ./bin/grep hello ./bin/replace "hello,hi" input.txt output.txt
+
+# Longer 100k-line test (gives time to run list_tasks / kill_task / dump_log mid-run):
+CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 4 ./bin/grep the ./bin/replace "the,THE" wiki_100k.txt wiki_out.txt
 ```
 
 ---

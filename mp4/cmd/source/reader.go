@@ -10,11 +10,12 @@ import (
 	"rainstorm/internal/types"
 	pb "rainstorm/proto"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
 
-func produceTuples(ctx context.Context, inputFile string, runID string, run *sourceRun) {
+func produceTuples(ctx context.Context, inputFile string, runID string, inputRate int, run *sourceRun) {
 
 	file, err := os.OpenFile(inputFile, os.O_RDONLY, 0644)
 	if err != nil {
@@ -27,6 +28,7 @@ func produceTuples(ctx context.Context, inputFile string, runID string, run *sou
 
 	scanner := bufio.NewScanner(file)
 	lineNumber := 0
+	startTime := time.Now()
 	unacked := make(map[string]*pb.Tuple)
 	var unackedMu sync.Mutex
 
@@ -49,8 +51,21 @@ func produceTuples(ctx context.Context, inputFile string, runID string, run *sou
 	}()
 
 	for scanner.Scan() {
-		line := scanner.Text()
+		line := strings.ToValidUTF8(scanner.Text(), "\uFFFD")
 		lineNumber++
+
+		if inputRate > 0 {
+			targetTime := startTime.Add(time.Duration(lineNumber-1) * time.Second / time.Duration(inputRate))
+			if wait := time.Until(targetTime); wait > 0 {
+				select {
+				case <-ctx.Done():
+					close(stopRetry)
+					<-doneRetry
+					return
+				case <-time.After(wait):
+				}
+			}
+		}
 
 		// Create a tuple with the line content and line number
 		tuple := types.Tuple{
@@ -59,8 +74,9 @@ func produceTuples(ctx context.Context, inputFile string, runID string, run *sou
 			Value: line,
 		}
 
-		// Send the tuple to the downstream worker / task
-		log.Printf("Produced tuple: %+v\n", tuple)
+		if lineNumber%500 == 0 {
+			log.Printf("Produced %d tuples for run %s (elapsed=%s)", lineNumber, runID, time.Since(startTime).Round(time.Millisecond))
+		}
 
 		pbTuple := &pb.Tuple{
 			MsgID: tuple.MsgID,
@@ -93,6 +109,8 @@ func produceTuples(ctx context.Context, inputFile string, runID string, run *sou
 		case <-time.After(500 * time.Millisecond):
 		}
 	}
+	log.Printf("Finished producing and acking all %d tuples for run %s in %s",
+		lineNumber, runID, time.Since(startTime).Round(time.Millisecond))
 }
 
 func sendStage1Tuple(runID string, run *sourceRun, tuple *pb.Tuple) error {
@@ -107,7 +125,7 @@ func sendStage1Tuple(runID string, run *sourceRun, tuple *pb.Tuple) error {
 	taskID := run.tasks[idx].TaskId
 	run.mu.RUnlock()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	resp, err := client.ConsumeTuple(ctx, &pb.ConsumeTupleRequest{
 		RunId:   runID,
@@ -134,6 +152,7 @@ func retryStage1Unacked(runID string, run *sourceRun, unacked map[string]*pb.Tup
 
 	for _, t := range pending {
 		if err := sendStage1Tuple(runID, run, t); err != nil {
+			log.Printf("retry failed for tuple %s: %v", t.MsgID, err)
 			continue
 		}
 		mu.Lock()

@@ -3,7 +3,9 @@ package helper
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -88,4 +90,38 @@ func ResolveWorkerHost(vmID string) (string, int, error) {
 		}
 	}
 	return vmID, cfg.WorkerPort, nil
+}
+
+// GetDKVSBatchConfig returns optional DKVS batch size and flush interval from env or YAML config.
+func GetDKVSBatchConfig() (int, time.Duration) {
+	var batchSize int
+	var flushInterval time.Duration
+
+	if data, err := os.ReadFile(GetConfigPath()); err == nil {
+		var cfg struct {
+			DKVSBatchSize int `yaml:"dkvs_batch_size"`
+			DKVSFlushMs   int `yaml:"dkvs_flush_ms"`
+		}
+		if yaml.Unmarshal(data, &cfg) == nil {
+			if cfg.DKVSBatchSize > 0 {
+				batchSize = cfg.DKVSBatchSize
+			}
+			if cfg.DKVSFlushMs > 0 {
+				flushInterval = time.Duration(cfg.DKVSFlushMs) * time.Millisecond
+			}
+		}
+	}
+
+	if v := os.Getenv("DKVS_BATCH_SIZE"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			batchSize = n
+		}
+	}
+	if v := os.Getenv("DKVS_FLUSH_MS"); v != "" {
+		if ms, err := strconv.Atoi(v); err == nil && ms > 0 {
+			flushInterval = time.Duration(ms) * time.Millisecond
+		}
+	}
+
+	return batchSize, flushInterval
 }

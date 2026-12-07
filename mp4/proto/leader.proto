@@ -18,6 +18,9 @@ message RunRequest {
     bool exactly_once = 5;
     bool autoscaling = 6;
     repeated StageOperation stage_ops = 7;
+    int32 input_rate = 8;
+    int32 low_watermark = 9;
+    int32 high_watermark = 10;
 }
 
 message StageOperation {

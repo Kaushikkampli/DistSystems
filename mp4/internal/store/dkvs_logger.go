@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	DefaultLogBatchSize     = 50
-	DefaultLogFlushInterval = 100 * time.Millisecond
+	DefaultLogBatchSize     = 0 // 0 = pack up to MAXValueSize (1 MiB) unless explicitly configured
+	DefaultLogFlushInterval = 1 * time.Second
 )
 
 type DKVSLogSyncer struct {
@@ -23,6 +23,7 @@ type DKVSLogSyncer struct {
 	mu           sync.Mutex
 	pending      [][]byte
 	pendingBytes int
+	lastAppend   time.Time
 	nextChunk    int
 	closed       bool
 	stopCh       chan struct{}
@@ -51,13 +52,21 @@ func NewDKVSLogSyncer(kv KVStore, prefix string, batchSize int, flushInterval ti
 
 func (s *DKVSLogSyncer) runFlushLoop() {
 	defer close(s.doneCh)
-	ticker := time.NewTicker(s.flushInterval)
+	checkEvery := s.flushInterval / 4
+	if checkEvery < 50*time.Millisecond {
+		checkEvery = 50 * time.Millisecond
+	}
+	ticker := time.NewTicker(checkEvery)
 	defer ticker.Stop()
 
 	for {
 		select {
 		case <-ticker.C:
-			_ = s.Flush(context.Background())
+			s.mu.Lock()
+			if len(s.pending) > 0 && time.Since(s.lastAppend) >= s.flushInterval {
+				_ = s.flushLocked(context.Background())
+			}
+			s.mu.Unlock()
 		case <-s.stopCh:
 			return
 		}
@@ -118,7 +127,8 @@ func (s *DKVSLogSyncer) AppendLine(ctx context.Context, line []byte) error {
 	copy(copied, line)
 	s.pending = append(s.pending, copied)
 	s.pendingBytes += lineSize
-	shouldFlush := len(s.pending) >= s.batchSize
+	s.lastAppend = time.Now()
+	shouldFlush := s.batchSize > 0 && len(s.pending) >= s.batchSize
 	var err error
 	if shouldFlush {
 		err = s.flushLocked(ctx)

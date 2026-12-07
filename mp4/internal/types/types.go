@@ -29,9 +29,11 @@ type TaskKey struct {
 }
 
 type Task struct {
-	Cmd     *exec.Cmd
-	Inpipe  io.Writer
-	Outpipe io.Reader
+	Cmd       *exec.Cmd
+	Inpipe    io.Writer
+	Outpipe   io.Reader
+	Port      int
+	AuditFile string
 
 	WriteMu sync.Mutex
 }

@@ -9,6 +9,7 @@ option go_package = "rainstorm/proto;proto";
 service TaskService {
     rpc ConsumeTuple(ConsumeTupleRequest) returns (ConsumeTupleResponse);
     rpc UpdateNextStageTasks(UpdateNextStageTasksRequest) returns (UpdateNextStageTasksResponse);
+    rpc GetStats(GetStatsRequest) returns (GetStatsResponse);
 }
 
 message ConsumeTupleRequest {
@@ -29,4 +30,12 @@ message UpdateNextStageTasksRequest {
 
 message UpdateNextStageTasksResponse {
     bool accepted = 1;
+}
+
+message GetStatsRequest {
+}
+
+message GetStatsResponse {
+    uint64 input_count = 1;
+    uint64 rejected_dups = 2;
 }

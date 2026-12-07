@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -37,15 +38,21 @@ type Task struct {
 	NextStageClients []pb.TaskServiceClient
 	NextStageConns   []*grpc.ClientConn
 	NextMu           sync.RWMutex
-	OutputFile       string
-	WriteMu          sync.Mutex
-	EventLogger      *store.EventLogger
-	OutputSyncer     *store.DKVSLogSyncer
+	OutputFile         string
+	KeyByCSVCol        bool
+	PartitionCol       int
+	DisableExactlyOnce bool
+	WriteMu            sync.Mutex
+	EventLogger        *store.EventLogger
+	AuditLogger        *store.AuditLogger
+	OutputSyncer       *store.DKVSLogSyncer
 	PendingMu        sync.Mutex
 	PendingInputs    map[string]types.Tuple
 	ProcessedIDs     map[string]struct{}
-	UnackedMu        sync.Mutex
-	UnackedOutputs   map[string]*pb.Tuple
+	UnackedMu          sync.Mutex
+	UnackedOutputs     map[string]*pb.Tuple
+	InputCount         atomic.Uint64
+	RejectedDups       atomic.Uint64
 }
 
 type TaskService struct {
@@ -81,6 +88,24 @@ func runTaskServer() error {
 	executable := os.Args[7]
 	args := os.Args[8:]
 	outputFile := os.Getenv("OUTPUT_FILE")
+	disableExactlyOnce := os.Getenv("EXACTLY_ONCE") == "false"
+	keyByCSVCol := false
+	partitionCol := 0
+	if colStr := os.Getenv("PARTITION_COL"); colStr != "" {
+		if col, err := strconv.Atoi(colStr); err == nil && col >= 0 {
+			keyByCSVCol = true
+			partitionCol = col
+		}
+	}
+	auditFile := os.Getenv("AUDIT_FILE")
+	if auditFile == "" {
+		auditFile = fmt.Sprintf("audit_logs/task_%s_s%d_%d.log", taskID, stageID, time.Now().UnixNano())
+	}
+	auditLogger, err := store.NewAuditLogger(auditFile)
+	if err != nil {
+		return fmt.Errorf("creating audit logger %s: %w", auditFile, err)
+	}
+	defer auditLogger.Close()
 
 	log.Printf("Starting task %s, run=%s, stage=%d, port=%d, next_tasks=%d, output_file=%q",
 		taskID, runID, stageID, port, len(nextStageTasks), outputFile)
@@ -108,18 +133,21 @@ func runTaskServer() error {
 	var outputSyncer *store.DKVSLogSyncer
 	if dkvsAddr != "" {
 		dkvsStore := store.NewDKVSStore(dkvsAddr)
-		taskLogger.EnableDKVS(
-			dkvsStore,
-			fmt.Sprintf("task_log_%s_%d", taskID, stageID),
-			0,
-			0,
-		)
+		batchSize, flushInterval := helper.GetDKVSBatchConfig()
+		if !disableExactlyOnce {
+			taskLogger.EnableDKVS(
+				dkvsStore,
+				fmt.Sprintf("task_log_%s_%d", taskID, stageID),
+				batchSize,
+				flushInterval,
+			)
+		}
 		if outputFile != "" {
 			outputSyncer = store.NewDKVSLogSyncer(
 				dkvsStore,
 				fmt.Sprintf("%s_task_%s", outputFile, taskID),
-				0,
-				0,
+				batchSize,
+				flushInterval,
 			)
 			if _, err := outputSyncer.LoadChunks(context.Background()); err != nil {
 				return fmt.Errorf("loading existing output chunks: %w", err)
@@ -130,21 +158,25 @@ func runTaskServer() error {
 
 	// Construct the task.
 	task := &Task{
-		RunID:            runID,
-		StageID:          int32(stageID),
-		TaskID:           taskID,
-		Cmd:              cmd,
-		Stdin:            inpipe,
-		Stdout:           outpipe,
-		NextStageTasks:   nextStageTasks,
-		NextStageClients: nextStageClients,
-		NextStageConns:   nextStageConns,
-		OutputFile:       outputFile,
-		EventLogger:      taskLogger,
-		OutputSyncer:     outputSyncer,
-		PendingInputs:    make(map[string]types.Tuple),
-		ProcessedIDs:     make(map[string]struct{}),
-		UnackedOutputs:   make(map[string]*pb.Tuple),
+		RunID:              runID,
+		StageID:            int32(stageID),
+		TaskID:             taskID,
+		Cmd:                cmd,
+		Stdin:              inpipe,
+		Stdout:             outpipe,
+		NextStageTasks:     nextStageTasks,
+		NextStageClients:   nextStageClients,
+		NextStageConns:     nextStageConns,
+		OutputFile:         outputFile,
+		KeyByCSVCol:        keyByCSVCol,
+		PartitionCol:       partitionCol,
+		DisableExactlyOnce: disableExactlyOnce,
+		EventLogger:        taskLogger,
+		AuditLogger:        auditLogger,
+		OutputSyncer:       outputSyncer,
+		PendingInputs:      make(map[string]types.Tuple),
+		ProcessedIDs:       make(map[string]struct{}),
+		UnackedOutputs:     make(map[string]*pb.Tuple),
 	}
 
 	go task.readOperatorOutput()
@@ -153,8 +185,18 @@ func runTaskServer() error {
 	defer close(retryStop)
 	go task.retryUnackedLoop(retryStop)
 
-	if err := task.replayLog(); err != nil {
-		return fmt.Errorf("replaying task log: %w", err)
+	restarted := false
+	if !disableExactlyOnce {
+		var err error
+		restarted, err = task.replayLog()
+		if err != nil {
+			return fmt.Errorf("replaying task log: %w", err)
+		}
+	}
+	if restarted {
+		auditLogger.Log("TASK_RESTART", fmt.Sprintf("run=%s stage=%d task=%s pid=%d op=%s", runID, stageID, taskID, os.Getpid(), executable))
+	} else {
+		auditLogger.Log("TASK_START", fmt.Sprintf("run=%s stage=%d task=%s pid=%d op=%s", runID, stageID, taskID, os.Getpid(), executable))
 	}
 
 	// Start the task's RPC server on the supplied port.
@@ -215,13 +257,17 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	}
 
 	s.task.PendingMu.Lock()
-	_, isPending := s.task.PendingInputs[input.MsgID]
-	_, isProcessed := s.task.ProcessedIDs[input.MsgID]
-	if isPending || isProcessed {
-		s.task.PendingMu.Unlock()
-		return &pb.ConsumeTupleResponse{Accepted: true}, nil
+	if !s.task.DisableExactlyOnce {
+		_, isPending := s.task.PendingInputs[input.MsgID]
+		_, isProcessed := s.task.ProcessedIDs[input.MsgID]
+		if isPending || isProcessed {
+			s.task.PendingMu.Unlock()
+			s.task.RejectedDups.Add(1)
+			s.task.AuditLogger.Log("DUPLICATE_REJECTED", fmt.Sprintf("msg_id=%s key=%q", input.MsgID, input.Key))
+			return &pb.ConsumeTupleResponse{Accepted: true}, nil
+		}
 	}
-	if err := s.task.EventLogger.LogEvent(types.LogEntry{
+	if err := s.task.logStateEvent(types.LogEntry{
 		MsgID:     input.MsgID,
 		EventType: types.EventTypeReceived,
 		Tuple:     &input,
@@ -232,6 +278,7 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	}
 	s.task.PendingInputs[input.MsgID] = input
 	s.task.PendingMu.Unlock()
+	s.task.InputCount.Add(1)
 
 	if err := s.task.writeToStdin(input); err != nil {
 		s.task.PendingMu.Lock()
@@ -261,13 +308,20 @@ func (t *Task) writeToStdin(input types.Tuple) error {
 	return err
 }
 
-func (t *Task) replayLog() error {
+func (t *Task) logStateEvent(entry types.LogEntry) error {
+	if t.DisableExactlyOnce || t.EventLogger == nil {
+		return nil
+	}
+	return t.EventLogger.LogEvent(entry)
+}
+
+func (t *Task) replayLog() (bool, error) {
 	entries, err := t.EventLogger.ReadEvents()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if len(entries) == 0 {
-		return nil
+		return false, nil
 	}
 
 	pending := make(map[string]types.Tuple)
@@ -320,13 +374,13 @@ func (t *Task) replayLog() error {
 			t.PendingMu.Lock()
 			delete(t.PendingInputs, msgID)
 			t.PendingMu.Unlock()
-			return fmt.Errorf("replaying pending input %s: %w", msgID, err)
+			return true, fmt.Errorf("replaying pending input %s: %w", msgID, err)
 		}
 	}
 
 	log.Printf("Replayed %d log entries for task %s (processed=%d, pending=%d, unacked=%d)",
 		len(entries), t.TaskID, len(processed), len(pending), len(unacked))
-	return nil
+	return true, nil
 }
 
 func (t *Task) readOperatorOutput() {
@@ -380,7 +434,7 @@ func (t *Task) processOperatorResult(result types.OperatorResult) error {
 			Value: output.Value,
 		}
 	}
-	if err := t.EventLogger.LogEvent(types.LogEntry{
+	if err := t.logStateEvent(types.LogEntry{
 		MsgID:     result.InputMsgID,
 		EventType: types.EventTypeProcessed,
 		Input:     &input,
@@ -428,6 +482,13 @@ func dialTaskClients(tasks []*pb.TaskAddress) ([]pb.TaskServiceClient, []*grpc.C
 	return clients, conns, nil
 }
 
+func (s *TaskService) GetStats(ctx context.Context, req *pb.GetStatsRequest) (*pb.GetStatsResponse, error) {
+	return &pb.GetStatsResponse{
+		InputCount:   s.task.InputCount.Load(),
+		RejectedDups: s.task.RejectedDups.Load(),
+	}, nil
+}
+
 func (s *TaskService) UpdateNextStageTasks(ctx context.Context, req *pb.UpdateNextStageTasksRequest) (*pb.UpdateNextStageTasksResponse, error) {
 	if req == nil {
 		return nil, fmt.Errorf("missing request")
@@ -454,6 +515,7 @@ func (s *TaskService) UpdateNextStageTasks(ctx context.Context, req *pb.UpdateNe
 }
 
 func (t *Task) emitOutput(tuple *pb.Tuple) {
+	t.AuditLogger.Log("TUPLE_OUTPUT", fmt.Sprintf("msg_id=%s key=%q value=%q", tuple.MsgID, tuple.Key, tuple.Value))
 	t.NextMu.RLock()
 	hasNext := len(t.NextStageClients) > 0
 	t.NextMu.RUnlock()
@@ -463,7 +525,7 @@ func (t *Task) emitOutput(tuple *pb.Tuple) {
 			log.Printf("Failed to write output for task %s: %v", t.TaskID, err)
 			return
 		}
-		if err := t.EventLogger.LogEvent(types.LogEntry{
+		if err := t.logStateEvent(types.LogEntry{
 			MsgID:     tuple.MsgID,
 			EventType: types.EventTypeAcked,
 			Timestamp: time.Now().Unix(),
@@ -485,7 +547,7 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 	}
 	_, alreadyTracked := t.UnackedOutputs[tuple.MsgID]
 	if !alreadyTracked {
-		if err := t.EventLogger.LogEvent(types.LogEntry{
+		if err := t.logStateEvent(types.LogEntry{
 			MsgID:     tuple.MsgID,
 			EventType: types.EventTypeSent,
 			Tuple: &types.Tuple{
@@ -510,7 +572,7 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 	delete(t.UnackedOutputs, tuple.MsgID)
 	t.UnackedMu.Unlock()
 
-	return t.EventLogger.LogEvent(types.LogEntry{
+	return t.logStateEvent(types.LogEntry{
 		MsgID:     tuple.MsgID,
 		EventType: types.EventTypeAcked,
 		Timestamp: time.Now().Unix(),
@@ -527,12 +589,16 @@ func (t *Task) sendOnce(tuple *pb.Tuple) error {
 		return nil
 	}
 
-	idx := helper.PartitionIndex(tuple.Key, len(clients))
+	partKey := tuple.Key
+	if t.KeyByCSVCol {
+		partKey = helper.CSVColumn(tuple.Value, t.PartitionCol)
+	}
+	idx := helper.PartitionIndex(partKey, len(clients))
 	if idx >= len(tasks) {
 		return fmt.Errorf("next stage task index %d out of range (%d)", idx, len(tasks))
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	resp, err := clients[idx].ConsumeTuple(ctx, &pb.ConsumeTupleRequest{
 		RunId:   t.RunID,
@@ -567,12 +633,13 @@ func (t *Task) retryUnackedLoop(stop <-chan struct{}) {
 
 			for _, tuple := range pending {
 				if err := t.sendOnce(tuple); err != nil {
+					log.Printf("Retry failed for tuple %s from task %s: %v", tuple.MsgID, t.TaskID, err)
 					continue
 				}
 				t.UnackedMu.Lock()
 				delete(t.UnackedOutputs, tuple.MsgID)
 				t.UnackedMu.Unlock()
-				if err := t.EventLogger.LogEvent(types.LogEntry{
+				if err := t.logStateEvent(types.LogEntry{
 					MsgID:     tuple.MsgID,
 					EventType: types.EventTypeAcked,
 					Timestamp: time.Now().Unix(),
