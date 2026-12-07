@@ -67,6 +67,7 @@ type LeaderService struct {
 	leaderConfig *LeaderConfig
 	runsMu       sync.Mutex
 	runs         map[string]*RunState
+	taskHistory  []*pb.TaskDetail
 }
 
 func main() {
@@ -200,6 +201,9 @@ func (s *LeaderService) SubmitRun(ctx context.Context, req *pb.RunRequest) (*pb.
 			}
 			runState.Tasks = append(runState.Tasks, assignment)
 			runState.TasksByID[taskID] = assignment
+			s.runsMu.Lock()
+			s.taskHistory = append(s.taskHistory, s.taskDetailLocked(assignment))
+			s.runsMu.Unlock()
 			if stage == nStages {
 				finalTaskIDs = append(finalTaskIDs, taskID)
 			}
@@ -359,6 +363,7 @@ func (s *LeaderService) restartTask(run *RunState, a *TaskAssignment, workerHeal
 		if int(a.StageID) < len(run.StageTasks) && a.SlotIndex < len(run.StageTasks[a.StageID]) {
 			run.StageTasks[a.StageID][a.SlotIndex] = resp.Task
 		}
+		s.taskHistory = append(s.taskHistory, s.taskDetailLocked(a))
 		updatedStage := append([]*pb.TaskAddress(nil), run.StageTasks[a.StageID]...)
 		var prevStage []*pb.TaskAddress
 		if a.StageID > 1 {
@@ -413,4 +418,89 @@ func (s *LeaderService) notifyUpstreamRouting(runID string, stageID int32, updat
 			log.Printf("Failed updating routing on upstream task %s (%s): %v", up.TaskId, addr, err)
 		}
 	}
+}
+
+func (s *LeaderService) taskDetailLocked(a *TaskAssignment) *pb.TaskDetail {
+	vm := ""
+	if a.WorkerIndex >= 0 && a.WorkerIndex < len(s.leaderConfig.Workers) {
+		vm = s.leaderConfig.Workers[a.WorkerIndex].Host
+	}
+	return &pb.TaskDetail{
+		RunId:   a.RunID,
+		StageId: a.StageID,
+		TaskId:  a.TaskID,
+		Vm:      vm,
+		Pid:     a.Pid,
+		OpExe:   a.Executable,
+		LogFile: fmt.Sprintf("task_logs/task_%s_%d.log", a.TaskID, a.StageID),
+	}
+}
+
+func (s *LeaderService) ListTasks(ctx context.Context, req *pb.ListTasksRequest) (*pb.ListTasksResponse, error) {
+	s.runsMu.Lock()
+	defer s.runsMu.Unlock()
+
+	if req.GetIncludeHistory() {
+		history := make([]*pb.TaskDetail, len(s.taskHistory))
+		copy(history, s.taskHistory)
+		return &pb.ListTasksResponse{Tasks: history}, nil
+	}
+
+	var details []*pb.TaskDetail
+	for _, run := range s.runs {
+		for _, a := range run.Tasks {
+			if a.Stopped {
+				continue
+			}
+			details = append(details, s.taskDetailLocked(a))
+		}
+	}
+	return &pb.ListTasksResponse{Tasks: details}, nil
+}
+
+func (s *LeaderService) TerminateRun(ctx context.Context, req *pb.TerminateRunRequest) (*pb.TerminateRunResponse, error) {
+	var toStop []*TaskAssignment
+
+	s.runsMu.Lock()
+	for runID, run := range s.runs {
+		if req.GetRunId() != "" && runID != req.GetRunId() {
+			continue
+		}
+		for _, a := range run.Tasks {
+			if a.Stopped {
+				continue
+			}
+			a.Stopped = true
+			toStop = append(toStop, a)
+		}
+	}
+	s.runsMu.Unlock()
+
+	var stopped int32
+	for _, a := range toStop {
+		if a.WorkerIndex < 0 || a.WorkerIndex >= len(s.leaderConfig.Workers) {
+			continue
+		}
+		w := s.leaderConfig.Workers[a.WorkerIndex]
+		stopCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		resp, err := w.Client.StopTask(stopCtx, &pb.StopTaskRequest{
+			RunId:   a.RunID,
+			StageId: a.StageID,
+			TaskId:  a.TaskID,
+		})
+		cancel()
+		if err != nil {
+			log.Printf("Failed stopping task %s on worker %s: %v", a.TaskID, w.Host, err)
+			continue
+		}
+		if resp.GetAccepted() {
+			stopped++
+		}
+	}
+
+	log.Printf("Terminated %d task(s) (run_id=%q)", stopped, req.GetRunId())
+	return &pb.TerminateRunResponse{
+		Accepted:     true,
+		StoppedTasks: stopped,
+	}, nil
 }

@@ -225,6 +225,282 @@ func (x *RunResponse) GetMessage() string {
 	return ""
 }
 
+type ListTasksRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IncludeHistory bool                   `protobuf:"varint,1,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ListTasksRequest) Reset() {
+	*x = ListTasksRequest{}
+	mi := &file_proto_leader_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksRequest) ProtoMessage() {}
+
+func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_leader_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListTasksRequest) Descriptor() ([]byte, []int) {
+	return file_proto_leader_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListTasksRequest) GetIncludeHistory() bool {
+	if x != nil {
+		return x.IncludeHistory
+	}
+	return false
+}
+
+type TaskDetail struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StageId       int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Vm            string                 `protobuf:"bytes,4,opt,name=vm,proto3" json:"vm,omitempty"`
+	Pid           int32                  `protobuf:"varint,5,opt,name=pid,proto3" json:"pid,omitempty"`
+	OpExe         string                 `protobuf:"bytes,6,opt,name=op_exe,json=opExe,proto3" json:"op_exe,omitempty"`
+	LogFile       string                 `protobuf:"bytes,7,opt,name=log_file,json=logFile,proto3" json:"log_file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskDetail) Reset() {
+	*x = TaskDetail{}
+	mi := &file_proto_leader_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskDetail) ProtoMessage() {}
+
+func (x *TaskDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_leader_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskDetail.ProtoReflect.Descriptor instead.
+func (*TaskDetail) Descriptor() ([]byte, []int) {
+	return file_proto_leader_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *TaskDetail) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *TaskDetail) GetStageId() int32 {
+	if x != nil {
+		return x.StageId
+	}
+	return 0
+}
+
+func (x *TaskDetail) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *TaskDetail) GetVm() string {
+	if x != nil {
+		return x.Vm
+	}
+	return ""
+}
+
+func (x *TaskDetail) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
+}
+
+func (x *TaskDetail) GetOpExe() string {
+	if x != nil {
+		return x.OpExe
+	}
+	return ""
+}
+
+func (x *TaskDetail) GetLogFile() string {
+	if x != nil {
+		return x.LogFile
+	}
+	return ""
+}
+
+type ListTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*TaskDetail          `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTasksResponse) Reset() {
+	*x = ListTasksResponse{}
+	mi := &file_proto_leader_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTasksResponse) ProtoMessage() {}
+
+func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_leader_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListTasksResponse) Descriptor() ([]byte, []int) {
+	return file_proto_leader_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListTasksResponse) GetTasks() []*TaskDetail {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
+type TerminateRunRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminateRunRequest) Reset() {
+	*x = TerminateRunRequest{}
+	mi := &file_proto_leader_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminateRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminateRunRequest) ProtoMessage() {}
+
+func (x *TerminateRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_leader_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminateRunRequest.ProtoReflect.Descriptor instead.
+func (*TerminateRunRequest) Descriptor() ([]byte, []int) {
+	return file_proto_leader_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *TerminateRunRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+type TerminateRunResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	StoppedTasks  int32                  `protobuf:"varint,2,opt,name=stopped_tasks,json=stoppedTasks,proto3" json:"stopped_tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminateRunResponse) Reset() {
+	*x = TerminateRunResponse{}
+	mi := &file_proto_leader_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminateRunResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminateRunResponse) ProtoMessage() {}
+
+func (x *TerminateRunResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_leader_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminateRunResponse.ProtoReflect.Descriptor instead.
+func (*TerminateRunResponse) Descriptor() ([]byte, []int) {
+	return file_proto_leader_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *TerminateRunResponse) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
+func (x *TerminateRunResponse) GetStoppedTasks() int32 {
+	if x != nil {
+		return x.StoppedTasks
+	}
+	return 0
+}
+
 var File_proto_leader_proto protoreflect.FileDescriptor
 
 const file_proto_leader_proto_rawDesc = "" +
@@ -248,9 +524,29 @@ const file_proto_leader_proto_rawDesc = "" +
 	"\vRunResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage2K\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\";\n" +
+	"\x10ListTasksRequest\x12'\n" +
+	"\x0finclude_history\x18\x01 \x01(\bR\x0eincludeHistory\"\xab\x01\n" +
+	"\n" +
+	"TaskDetail\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
+	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
+	"\atask_id\x18\x03 \x01(\tR\x06taskId\x12\x0e\n" +
+	"\x02vm\x18\x04 \x01(\tR\x02vm\x12\x10\n" +
+	"\x03pid\x18\x05 \x01(\x05R\x03pid\x12\x15\n" +
+	"\x06op_exe\x18\x06 \x01(\tR\x05opExe\x12\x19\n" +
+	"\blog_file\x18\a \x01(\tR\alogFile\"@\n" +
+	"\x11ListTasksResponse\x12+\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x15.rainstorm.TaskDetailR\x05tasks\",\n" +
+	"\x13TerminateRunRequest\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\"W\n" +
+	"\x14TerminateRunResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\x12#\n" +
+	"\rstopped_tasks\x18\x02 \x01(\x05R\fstoppedTasks2\xe4\x01\n" +
 	"\rLeaderService\x12:\n" +
-	"\tSubmitRun\x12\x15.rainstorm.RunRequest\x1a\x16.rainstorm.RunResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\tSubmitRun\x12\x15.rainstorm.RunRequest\x1a\x16.rainstorm.RunResponse\x12F\n" +
+	"\tListTasks\x12\x1b.rainstorm.ListTasksRequest\x1a\x1c.rainstorm.ListTasksResponse\x12O\n" +
+	"\fTerminateRun\x12\x1e.rainstorm.TerminateRunRequest\x1a\x1f.rainstorm.TerminateRunResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_leader_proto_rawDescOnce sync.Once
@@ -264,21 +560,31 @@ func file_proto_leader_proto_rawDescGZIP() []byte {
 	return file_proto_leader_proto_rawDescData
 }
 
-var file_proto_leader_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_proto_leader_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_proto_leader_proto_goTypes = []any{
-	(*RunRequest)(nil),     // 0: rainstorm.RunRequest
-	(*StageOperation)(nil), // 1: rainstorm.StageOperation
-	(*RunResponse)(nil),    // 2: rainstorm.RunResponse
+	(*RunRequest)(nil),           // 0: rainstorm.RunRequest
+	(*StageOperation)(nil),       // 1: rainstorm.StageOperation
+	(*RunResponse)(nil),          // 2: rainstorm.RunResponse
+	(*ListTasksRequest)(nil),     // 3: rainstorm.ListTasksRequest
+	(*TaskDetail)(nil),           // 4: rainstorm.TaskDetail
+	(*ListTasksResponse)(nil),    // 5: rainstorm.ListTasksResponse
+	(*TerminateRunRequest)(nil),  // 6: rainstorm.TerminateRunRequest
+	(*TerminateRunResponse)(nil), // 7: rainstorm.TerminateRunResponse
 }
 var file_proto_leader_proto_depIdxs = []int32{
 	1, // 0: rainstorm.RunRequest.stage_ops:type_name -> rainstorm.StageOperation
-	0, // 1: rainstorm.LeaderService.SubmitRun:input_type -> rainstorm.RunRequest
-	2, // 2: rainstorm.LeaderService.SubmitRun:output_type -> rainstorm.RunResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 1: rainstorm.ListTasksResponse.tasks:type_name -> rainstorm.TaskDetail
+	0, // 2: rainstorm.LeaderService.SubmitRun:input_type -> rainstorm.RunRequest
+	3, // 3: rainstorm.LeaderService.ListTasks:input_type -> rainstorm.ListTasksRequest
+	6, // 4: rainstorm.LeaderService.TerminateRun:input_type -> rainstorm.TerminateRunRequest
+	2, // 5: rainstorm.LeaderService.SubmitRun:output_type -> rainstorm.RunResponse
+	5, // 6: rainstorm.LeaderService.ListTasks:output_type -> rainstorm.ListTasksResponse
+	7, // 7: rainstorm.LeaderService.TerminateRun:output_type -> rainstorm.TerminateRunResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_leader_proto_init() }
@@ -292,7 +598,7 @@ func file_proto_leader_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_leader_proto_rawDesc), len(file_proto_leader_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

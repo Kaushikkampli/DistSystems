@@ -44,6 +44,8 @@ type Task struct {
 	PendingMu        sync.Mutex
 	PendingInputs    map[string]types.Tuple
 	ProcessedIDs     map[string]struct{}
+	UnackedMu        sync.Mutex
+	UnackedOutputs   map[string]*pb.Tuple
 }
 
 type TaskService struct {
@@ -142,9 +144,14 @@ func runTaskServer() error {
 		OutputSyncer:     outputSyncer,
 		PendingInputs:    make(map[string]types.Tuple),
 		ProcessedIDs:     make(map[string]struct{}),
+		UnackedOutputs:   make(map[string]*pb.Tuple),
 	}
 
 	go task.readOperatorOutput()
+
+	retryStop := make(chan struct{})
+	defer close(retryStop)
+	go task.retryUnackedLoop(retryStop)
 
 	if err := task.replayLog(); err != nil {
 		return fmt.Errorf("replaying task log: %w", err)
@@ -472,6 +479,45 @@ func (t *Task) emitOutput(tuple *pb.Tuple) {
 
 // forwardTuple routes an output tuple to the next stage's tasks via hash partitioning on tuple.Key.
 func (t *Task) forwardTuple(tuple *pb.Tuple) error {
+	t.UnackedMu.Lock()
+	if t.UnackedOutputs == nil {
+		t.UnackedOutputs = make(map[string]*pb.Tuple)
+	}
+	_, alreadyTracked := t.UnackedOutputs[tuple.MsgID]
+	if !alreadyTracked {
+		if err := t.EventLogger.LogEvent(types.LogEntry{
+			MsgID:     tuple.MsgID,
+			EventType: types.EventTypeSent,
+			Tuple: &types.Tuple{
+				MsgID: tuple.MsgID,
+				Key:   tuple.Key,
+				Value: tuple.Value,
+			},
+			Timestamp: time.Now().Unix(),
+		}); err != nil {
+			t.UnackedMu.Unlock()
+			return fmt.Errorf("logging sent tuple %s: %w", tuple.MsgID, err)
+		}
+		t.UnackedOutputs[tuple.MsgID] = tuple
+	}
+	t.UnackedMu.Unlock()
+
+	if err := t.sendOnce(tuple); err != nil {
+		return err
+	}
+
+	t.UnackedMu.Lock()
+	delete(t.UnackedOutputs, tuple.MsgID)
+	t.UnackedMu.Unlock()
+
+	return t.EventLogger.LogEvent(types.LogEntry{
+		MsgID:     tuple.MsgID,
+		EventType: types.EventTypeAcked,
+		Timestamp: time.Now().Unix(),
+	})
+}
+
+func (t *Task) sendOnce(tuple *pb.Tuple) error {
 	t.NextMu.RLock()
 	clients := t.NextStageClients
 	tasks := t.NextStageTasks
@@ -486,20 +532,9 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 		return fmt.Errorf("next stage task index %d out of range (%d)", idx, len(tasks))
 	}
 
-	if err := t.EventLogger.LogEvent(types.LogEntry{
-		MsgID:     tuple.MsgID,
-		EventType: types.EventTypeSent,
-		Tuple: &types.Tuple{
-			MsgID: tuple.MsgID,
-			Key:   tuple.Key,
-			Value: tuple.Value,
-		},
-		Timestamp: time.Now().Unix(),
-	}); err != nil {
-		return fmt.Errorf("logging sent tuple %s: %w", tuple.MsgID, err)
-	}
-
-	resp, err := clients[idx].ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	defer cancel()
+	resp, err := clients[idx].ConsumeTuple(ctx, &pb.ConsumeTupleRequest{
 		RunId:   t.RunID,
 		StageId: t.StageID + 1,
 		TaskId:  tasks[idx].TaskId,
@@ -511,12 +546,42 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 	if !resp.GetAccepted() {
 		return fmt.Errorf("downstream task %s rejected tuple %s", tasks[idx].TaskId, tuple.MsgID)
 	}
+	return nil
+}
 
-	return t.EventLogger.LogEvent(types.LogEntry{
-		MsgID:     tuple.MsgID,
-		EventType: types.EventTypeAcked,
-		Timestamp: time.Now().Unix(),
-	})
+func (t *Task) retryUnackedLoop(stop <-chan struct{}) {
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			t.UnackedMu.Lock()
+			pending := make([]*pb.Tuple, 0, len(t.UnackedOutputs))
+			for _, tuple := range t.UnackedOutputs {
+				pending = append(pending, tuple)
+			}
+			t.UnackedMu.Unlock()
+
+			for _, tuple := range pending {
+				if err := t.sendOnce(tuple); err != nil {
+					continue
+				}
+				t.UnackedMu.Lock()
+				delete(t.UnackedOutputs, tuple.MsgID)
+				t.UnackedMu.Unlock()
+				if err := t.EventLogger.LogEvent(types.LogEntry{
+					MsgID:     tuple.MsgID,
+					EventType: types.EventTypeAcked,
+					Timestamp: time.Now().Unix(),
+				}); err != nil {
+					log.Printf("Failed to log retry ack for task %s: %v", t.TaskID, err)
+				}
+			}
+		}
+	}
 }
 
 func (t *Task) writeFinalOutput(tuple *pb.Tuple) error {

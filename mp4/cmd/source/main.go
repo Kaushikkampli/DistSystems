@@ -103,7 +103,7 @@ func (s *Source) Produce(ctx context.Context, req *pb.ProduceRequest) (*pb.Produ
 		runState.mu.Unlock()
 	}()
 
-	produceTuples(req.InputFile, req.RunId, runState)
+	produceTuples(ctx, req.InputFile, req.RunId, runState)
 
 	return &pb.ProduceResponse{Accepted: true}, nil
 }

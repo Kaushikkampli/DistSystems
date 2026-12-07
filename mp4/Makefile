@@ -14,6 +14,10 @@ build:
 	go build -o bin/grep ./cmd/grep
 	go build -o bin/replace ./cmd/replace
 	go build -o bin/final_stage_output ./cmd/final_stage_output
+	go build -o bin/list_tasks ./cmd/list_tasks
+	go build -o bin/kill_task ./cmd/kill_task
+	go build -o bin/dump_log ./cmd/dump_log
+	go build -o bin/terminate_run ./cmd/terminate_run
 
 test:
 	go test -count=1 ./...

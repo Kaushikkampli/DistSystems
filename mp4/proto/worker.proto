@@ -9,6 +9,7 @@ import "proto/common.proto";
 service WorkerService {
     rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
     rpc StopTask(StopTaskRequest) returns (StopTaskResponse);
+    rpc KillTask(KillTaskRequest) returns (KillTaskResponse);
     rpc GetTasks(GetTasksRequest) returns (GetTasksResponse);
 }
 
@@ -38,6 +39,15 @@ message StopTaskRequest {
 
 message StopTaskResponse {
     bool accepted = 1;
+}
+
+message KillTaskRequest {
+    int32 pid = 1;
+}
+
+message KillTaskResponse {
+    bool accepted = 1;
+    string task_id = 2;
 }
 
 message GetTasksRequest {

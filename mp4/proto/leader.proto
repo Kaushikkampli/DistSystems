@@ -6,6 +6,8 @@ option go_package = "rainstorm/proto;proto";
 
 service LeaderService {
     rpc SubmitRun(RunRequest) returns (RunResponse);
+    rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+    rpc TerminateRun(TerminateRunRequest) returns (TerminateRunResponse);
 }
 
 message RunRequest {
@@ -27,4 +29,31 @@ message RunResponse {
     bool accepted = 1;
     string run_id = 2;
     string message = 3;
+}
+
+message ListTasksRequest {
+    bool include_history = 1;
+}
+
+message TaskDetail {
+    string run_id = 1;
+    int32 stage_id = 2;
+    string task_id = 3;
+    string vm = 4;
+    int32 pid = 5;
+    string op_exe = 6;
+    string log_file = 7;
+}
+
+message ListTasksResponse {
+    repeated TaskDetail tasks = 1;
+}
+
+message TerminateRunRequest {
+    string run_id = 1;
+}
+
+message TerminateRunResponse {
+    bool accepted = 1;
+    int32 stopped_tasks = 2;
 }

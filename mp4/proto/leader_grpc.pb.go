@@ -19,7 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LeaderService_SubmitRun_FullMethodName = "/rainstorm.LeaderService/SubmitRun"
+	LeaderService_SubmitRun_FullMethodName    = "/rainstorm.LeaderService/SubmitRun"
+	LeaderService_ListTasks_FullMethodName    = "/rainstorm.LeaderService/ListTasks"
+	LeaderService_TerminateRun_FullMethodName = "/rainstorm.LeaderService/TerminateRun"
 )
 
 // LeaderServiceClient is the client API for LeaderService service.
@@ -27,6 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type LeaderServiceClient interface {
 	SubmitRun(ctx context.Context, in *RunRequest, opts ...grpc.CallOption) (*RunResponse, error)
+	ListTasks(ctx context.Context, in *ListTasksRequest, opts ...grpc.CallOption) (*ListTasksResponse, error)
+	TerminateRun(ctx context.Context, in *TerminateRunRequest, opts ...grpc.CallOption) (*TerminateRunResponse, error)
 }
 
 type leaderServiceClient struct {
@@ -47,11 +51,33 @@ func (c *leaderServiceClient) SubmitRun(ctx context.Context, in *RunRequest, opt
 	return out, nil
 }
 
+func (c *leaderServiceClient) ListTasks(ctx context.Context, in *ListTasksRequest, opts ...grpc.CallOption) (*ListTasksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTasksResponse)
+	err := c.cc.Invoke(ctx, LeaderService_ListTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *leaderServiceClient) TerminateRun(ctx context.Context, in *TerminateRunRequest, opts ...grpc.CallOption) (*TerminateRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TerminateRunResponse)
+	err := c.cc.Invoke(ctx, LeaderService_TerminateRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LeaderServiceServer is the server API for LeaderService service.
 // All implementations must embed UnimplementedLeaderServiceServer
 // for forward compatibility.
 type LeaderServiceServer interface {
 	SubmitRun(context.Context, *RunRequest) (*RunResponse, error)
+	ListTasks(context.Context, *ListTasksRequest) (*ListTasksResponse, error)
+	TerminateRun(context.Context, *TerminateRunRequest) (*TerminateRunResponse, error)
 	mustEmbedUnimplementedLeaderServiceServer()
 }
 
@@ -64,6 +90,12 @@ type UnimplementedLeaderServiceServer struct{}
 
 func (UnimplementedLeaderServiceServer) SubmitRun(context.Context, *RunRequest) (*RunResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SubmitRun not implemented")
+}
+func (UnimplementedLeaderServiceServer) ListTasks(context.Context, *ListTasksRequest) (*ListTasksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListTasks not implemented")
+}
+func (UnimplementedLeaderServiceServer) TerminateRun(context.Context, *TerminateRunRequest) (*TerminateRunResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TerminateRun not implemented")
 }
 func (UnimplementedLeaderServiceServer) mustEmbedUnimplementedLeaderServiceServer() {}
 func (UnimplementedLeaderServiceServer) testEmbeddedByValue()                       {}
@@ -104,6 +136,42 @@ func _LeaderService_SubmitRun_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LeaderService_ListTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LeaderServiceServer).ListTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LeaderService_ListTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LeaderServiceServer).ListTasks(ctx, req.(*ListTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LeaderService_TerminateRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TerminateRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LeaderServiceServer).TerminateRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LeaderService_TerminateRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LeaderServiceServer).TerminateRun(ctx, req.(*TerminateRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LeaderService_ServiceDesc is the grpc.ServiceDesc for LeaderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +182,14 @@ var LeaderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SubmitRun",
 			Handler:    _LeaderService_SubmitRun_Handler,
+		},
+		{
+			MethodName: "ListTasks",
+			Handler:    _LeaderService_ListTasks_Handler,
+		},
+		{
+			MethodName: "TerminateRun",
+			Handler:    _LeaderService_TerminateRun_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

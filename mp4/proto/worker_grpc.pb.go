@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	WorkerService_StartTask_FullMethodName = "/rainstorm.WorkerService/StartTask"
 	WorkerService_StopTask_FullMethodName  = "/rainstorm.WorkerService/StopTask"
+	WorkerService_KillTask_FullMethodName  = "/rainstorm.WorkerService/KillTask"
 	WorkerService_GetTasks_FullMethodName  = "/rainstorm.WorkerService/GetTasks"
 )
 
@@ -30,6 +31,7 @@ const (
 type WorkerServiceClient interface {
 	StartTask(ctx context.Context, in *StartTaskRequest, opts ...grpc.CallOption) (*StartTaskResponse, error)
 	StopTask(ctx context.Context, in *StopTaskRequest, opts ...grpc.CallOption) (*StopTaskResponse, error)
+	KillTask(ctx context.Context, in *KillTaskRequest, opts ...grpc.CallOption) (*KillTaskResponse, error)
 	GetTasks(ctx context.Context, in *GetTasksRequest, opts ...grpc.CallOption) (*GetTasksResponse, error)
 }
 
@@ -61,6 +63,16 @@ func (c *workerServiceClient) StopTask(ctx context.Context, in *StopTaskRequest,
 	return out, nil
 }
 
+func (c *workerServiceClient) KillTask(ctx context.Context, in *KillTaskRequest, opts ...grpc.CallOption) (*KillTaskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(KillTaskResponse)
+	err := c.cc.Invoke(ctx, WorkerService_KillTask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *workerServiceClient) GetTasks(ctx context.Context, in *GetTasksRequest, opts ...grpc.CallOption) (*GetTasksResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetTasksResponse)
@@ -77,6 +89,7 @@ func (c *workerServiceClient) GetTasks(ctx context.Context, in *GetTasksRequest,
 type WorkerServiceServer interface {
 	StartTask(context.Context, *StartTaskRequest) (*StartTaskResponse, error)
 	StopTask(context.Context, *StopTaskRequest) (*StopTaskResponse, error)
+	KillTask(context.Context, *KillTaskRequest) (*KillTaskResponse, error)
 	GetTasks(context.Context, *GetTasksRequest) (*GetTasksResponse, error)
 	mustEmbedUnimplementedWorkerServiceServer()
 }
@@ -93,6 +106,9 @@ func (UnimplementedWorkerServiceServer) StartTask(context.Context, *StartTaskReq
 }
 func (UnimplementedWorkerServiceServer) StopTask(context.Context, *StopTaskRequest) (*StopTaskResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopTask not implemented")
+}
+func (UnimplementedWorkerServiceServer) KillTask(context.Context, *KillTaskRequest) (*KillTaskResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method KillTask not implemented")
 }
 func (UnimplementedWorkerServiceServer) GetTasks(context.Context, *GetTasksRequest) (*GetTasksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTasks not implemented")
@@ -154,6 +170,24 @@ func _WorkerService_StopTask_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkerService_KillTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(KillTaskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkerServiceServer).KillTask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkerService_KillTask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkerServiceServer).KillTask(ctx, req.(*KillTaskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _WorkerService_GetTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetTasksRequest)
 	if err := dec(in); err != nil {
@@ -186,6 +220,10 @@ var WorkerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StopTask",
 			Handler:    _WorkerService_StopTask_Handler,
+		},
+		{
+			MethodName: "KillTask",
+			Handler:    _WorkerService_KillTask_Handler,
 		},
 		{
 			MethodName: "GetTasks",

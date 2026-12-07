@@ -3,15 +3,18 @@ package main
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"rainstorm/internal/helper"
 	"rainstorm/internal/types"
 	pb "rainstorm/proto"
 	"strconv"
+	"sync"
+	"time"
 )
 
-func produceTuples(inputFile string, runID string, run *sourceRun) {
+func produceTuples(ctx context.Context, inputFile string, runID string, run *sourceRun) {
 
 	file, err := os.OpenFile(inputFile, os.O_RDONLY, 0644)
 	if err != nil {
@@ -24,6 +27,26 @@ func produceTuples(inputFile string, runID string, run *sourceRun) {
 
 	scanner := bufio.NewScanner(file)
 	lineNumber := 0
+	unacked := make(map[string]*pb.Tuple)
+	var unackedMu sync.Mutex
+
+	stopRetry := make(chan struct{})
+	doneRetry := make(chan struct{})
+	go func() {
+		defer close(doneRetry)
+		ticker := time.NewTicker(500 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopRetry:
+				return
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				retryStage1Unacked(runID, run, unacked, &unackedMu)
+			}
+		}
+	}()
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -39,36 +62,87 @@ func produceTuples(inputFile string, runID string, run *sourceRun) {
 		// Send the tuple to the downstream worker / task
 		log.Printf("Produced tuple: %+v\n", tuple)
 
-		run.mu.RLock()
-		numTasks := len(run.clients)
-		if numTasks == 0 {
-			run.mu.RUnlock()
-			log.Printf("no stage 1 tasks configured for run %s", runID)
-			return
+		pbTuple := &pb.Tuple{
+			MsgID: tuple.MsgID,
+			Key:   tuple.Key,
+			Value: tuple.Value,
 		}
-		key := tuple.Key
-		idx := helper.PartitionIndex(key, numTasks)
-		client := run.clients[idx]
-		taskID := run.tasks[idx].TaskId
-		run.mu.RUnlock()
-
-		_, err = client.ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
-			RunId:   runID,
-			StageId: int32(1),
-			TaskId:  taskID,
-			Tuple: &pb.Tuple{
-				MsgID: tuple.MsgID,
-				Key:   key,
-				Value: tuple.Value,
-			},
-		})
-		if err != nil {
+		if err := sendStage1Tuple(runID, run, pbTuple); err != nil {
 			log.Printf("failed to send tuple to task: %v", err)
-			continue
+			unackedMu.Lock()
+			unacked[pbTuple.MsgID] = pbTuple
+			unackedMu.Unlock()
 		}
 	}
+
+	close(stopRetry)
+	<-doneRetry
 
 	if err := scanner.Err(); err != nil {
 		panic(err)
 	}
+
+	for {
+		remaining := retryStage1Unacked(runID, run, unacked, &unackedMu)
+		if remaining == 0 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func sendStage1Tuple(runID string, run *sourceRun, tuple *pb.Tuple) error {
+	run.mu.RLock()
+	numTasks := len(run.clients)
+	if numTasks == 0 {
+		run.mu.RUnlock()
+		return fmt.Errorf("no stage 1 tasks configured for run %s", runID)
+	}
+	idx := helper.PartitionIndex(tuple.Key, numTasks)
+	client := run.clients[idx]
+	taskID := run.tasks[idx].TaskId
+	run.mu.RUnlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
+	defer cancel()
+	resp, err := client.ConsumeTuple(ctx, &pb.ConsumeTupleRequest{
+		RunId:   runID,
+		StageId: int32(1),
+		TaskId:  taskID,
+		Tuple:   tuple,
+	})
+	if err != nil {
+		return err
+	}
+	if !resp.GetAccepted() {
+		return fmt.Errorf("stage 1 task %s rejected tuple %s", taskID, tuple.MsgID)
+	}
+	return nil
+}
+
+func retryStage1Unacked(runID string, run *sourceRun, unacked map[string]*pb.Tuple, mu *sync.Mutex) int {
+	mu.Lock()
+	pending := make([]*pb.Tuple, 0, len(unacked))
+	for _, t := range unacked {
+		pending = append(pending, t)
+	}
+	mu.Unlock()
+
+	for _, t := range pending {
+		if err := sendStage1Tuple(runID, run, t); err != nil {
+			continue
+		}
+		mu.Lock()
+		delete(unacked, t.MsgID)
+		mu.Unlock()
+	}
+
+	mu.Lock()
+	remaining := len(unacked)
+	mu.Unlock()
+	return remaining
 }

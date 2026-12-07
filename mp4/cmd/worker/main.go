@@ -207,6 +207,35 @@ func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.Sto
 	return &pb.StopTaskResponse{Accepted: true}, nil
 }
 
+func (w *Worker) KillTask(ctx context.Context, req *pb.KillTaskRequest) (*pb.KillTaskResponse, error) {
+	log.Printf("Received KillTaskRequest: %+v\n", req)
+	if req.Pid <= 0 {
+		return nil, fmt.Errorf("pid must be positive")
+	}
+
+	w.TasksMu.Lock()
+	var target *types.Task
+	var targetID string
+	for key, task := range w.Tasks {
+		if task != nil && task.Cmd != nil && task.Cmd.Process != nil && int32(task.Cmd.Process.Pid) == req.Pid {
+			target = task
+			targetID = key.TaskID
+			break
+		}
+	}
+	w.TasksMu.Unlock()
+
+	if target == nil {
+		return nil, fmt.Errorf("no active task with PID %d on worker %s", req.Pid, w.Host)
+	}
+	if err := target.Cmd.Process.Signal(syscall.SIGKILL); err != nil {
+		return nil, fmt.Errorf("sending SIGKILL to PID %d: %w", req.Pid, err)
+	}
+
+	log.Printf("Sent SIGKILL to task %s (PID %d)", targetID, req.Pid)
+	return &pb.KillTaskResponse{Accepted: true, TaskId: targetID}, nil
+}
+
 func (w *Worker) GetTasks(ctx context.Context, req *pb.GetTasksRequest) (*pb.GetTasksResponse, error) {
 	w.TasksMu.Lock()
 	defer w.TasksMu.Unlock()
