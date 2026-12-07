@@ -73,8 +73,8 @@ if [ "${SKIP_BUILD:-0}" != "1" ]; then
   go build -o bin/source ./cmd/source
   go build -o bin/worker ./cmd/worker
   go build -o bin/rainstorm ./cmd/client
-  go build -o bin/grep ./cmd/grep
-  go build -o bin/replace ./cmd/replace
+  go build -o bin/grep ./ops/grep
+  go build -o bin/replace ./ops/replace
 fi
 
 check_port_free 9002 "worker"
