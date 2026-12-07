@@ -29,6 +29,7 @@ type StartTaskRequest struct {
 	Args           []string               `protobuf:"bytes,4,rep,name=args,proto3" json:"args,omitempty"`
 	NextStageTasks []*TaskAddress         `protobuf:"bytes,5,rep,name=next_stage_tasks,json=nextStageTasks,proto3" json:"next_stage_tasks,omitempty"`
 	OutputFile     string                 `protobuf:"bytes,6,opt,name=output_file,json=outputFile,proto3" json:"output_file,omitempty"`
+	TaskId         string                 `protobuf:"bytes,7,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -105,11 +106,19 @@ func (x *StartTaskRequest) GetOutputFile() string {
 	return ""
 }
 
+func (x *StartTaskRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
 type StartTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
 	TaskId        string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	Task          *TaskAddress           `protobuf:"bytes,3,opt,name=task,proto3" json:"task,omitempty"`
+	Pid           int32                  `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -163,6 +172,13 @@ func (x *StartTaskResponse) GetTask() *TaskAddress {
 		return x.Task
 	}
 	return nil
+}
+
+func (x *StartTaskResponse) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
 }
 
 type StopTaskRequest struct {
@@ -269,11 +285,159 @@ func (x *StopTaskResponse) GetAccepted() bool {
 	return false
 }
 
+type GetTasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTasksRequest) Reset() {
+	*x = GetTasksRequest{}
+	mi := &file_proto_worker_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTasksRequest) ProtoMessage() {}
+
+func (x *GetTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_worker_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTasksRequest.ProtoReflect.Descriptor instead.
+func (*GetTasksRequest) Descriptor() ([]byte, []int) {
+	return file_proto_worker_proto_rawDescGZIP(), []int{4}
+}
+
+type WorkerTaskInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StageId       int32                  `protobuf:"varint,2,opt,name=stage_id,json=stageId,proto3" json:"stage_id,omitempty"`
+	TaskId        string                 `protobuf:"bytes,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Pid           int32                  `protobuf:"varint,4,opt,name=pid,proto3" json:"pid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkerTaskInfo) Reset() {
+	*x = WorkerTaskInfo{}
+	mi := &file_proto_worker_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkerTaskInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkerTaskInfo) ProtoMessage() {}
+
+func (x *WorkerTaskInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_worker_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkerTaskInfo.ProtoReflect.Descriptor instead.
+func (*WorkerTaskInfo) Descriptor() ([]byte, []int) {
+	return file_proto_worker_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *WorkerTaskInfo) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *WorkerTaskInfo) GetStageId() int32 {
+	if x != nil {
+		return x.StageId
+	}
+	return 0
+}
+
+func (x *WorkerTaskInfo) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *WorkerTaskInfo) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
+}
+
+type GetTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tasks         []*WorkerTaskInfo      `protobuf:"bytes,1,rep,name=tasks,proto3" json:"tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTasksResponse) Reset() {
+	*x = GetTasksResponse{}
+	mi := &file_proto_worker_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTasksResponse) ProtoMessage() {}
+
+func (x *GetTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_worker_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTasksResponse.ProtoReflect.Descriptor instead.
+func (*GetTasksResponse) Descriptor() ([]byte, []int) {
+	return file_proto_worker_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetTasksResponse) GetTasks() []*WorkerTaskInfo {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
 var File_proto_worker_proto protoreflect.FileDescriptor
 
 const file_proto_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xdb\x01\n" +
+	"\x12proto/worker.proto\x12\trainstorm\x1a\x12proto/common.proto\"\xf4\x01\n" +
 	"\x10StartTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x1e\n" +
@@ -283,20 +447,31 @@ const file_proto_worker_proto_rawDesc = "" +
 	"\x04args\x18\x04 \x03(\tR\x04args\x12@\n" +
 	"\x10next_stage_tasks\x18\x05 \x03(\v2\x16.rainstorm.TaskAddressR\x0enextStageTasks\x12\x1f\n" +
 	"\voutput_file\x18\x06 \x01(\tR\n" +
-	"outputFile\"t\n" +
+	"outputFile\x12\x17\n" +
+	"\atask_id\x18\a \x01(\tR\x06taskId\"\x86\x01\n" +
 	"\x11StartTaskResponse\x12\x1a\n" +
 	"\baccepted\x18\x01 \x01(\bR\baccepted\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12*\n" +
-	"\x04task\x18\x03 \x01(\v2\x16.rainstorm.TaskAddressR\x04task\"\\\n" +
+	"\x04task\x18\x03 \x01(\v2\x16.rainstorm.TaskAddressR\x04task\x12\x10\n" +
+	"\x03pid\x18\x04 \x01(\x05R\x03pid\"\\\n" +
 	"\x0fStopTaskRequest\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
 	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
 	"\atask_id\x18\x03 \x01(\tR\x06taskId\".\n" +
 	"\x10StopTaskResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted2\x9c\x01\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"\x11\n" +
+	"\x0fGetTasksRequest\"m\n" +
+	"\x0eWorkerTaskInfo\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x19\n" +
+	"\bstage_id\x18\x02 \x01(\x05R\astageId\x12\x17\n" +
+	"\atask_id\x18\x03 \x01(\tR\x06taskId\x12\x10\n" +
+	"\x03pid\x18\x04 \x01(\x05R\x03pid\"C\n" +
+	"\x10GetTasksResponse\x12/\n" +
+	"\x05tasks\x18\x01 \x03(\v2\x19.rainstorm.WorkerTaskInfoR\x05tasks2\xe1\x01\n" +
 	"\rWorkerService\x12F\n" +
 	"\tStartTask\x12\x1b.rainstorm.StartTaskRequest\x1a\x1c.rainstorm.StartTaskResponse\x12C\n" +
-	"\bStopTask\x12\x1a.rainstorm.StopTaskRequest\x1a\x1b.rainstorm.StopTaskResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\bStopTask\x12\x1a.rainstorm.StopTaskRequest\x1a\x1b.rainstorm.StopTaskResponse\x12C\n" +
+	"\bGetTasks\x12\x1a.rainstorm.GetTasksRequest\x1a\x1b.rainstorm.GetTasksResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_worker_proto_rawDescOnce sync.Once
@@ -310,26 +485,32 @@ func file_proto_worker_proto_rawDescGZIP() []byte {
 	return file_proto_worker_proto_rawDescData
 }
 
-var file_proto_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_proto_worker_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_worker_proto_goTypes = []any{
 	(*StartTaskRequest)(nil),  // 0: rainstorm.StartTaskRequest
 	(*StartTaskResponse)(nil), // 1: rainstorm.StartTaskResponse
 	(*StopTaskRequest)(nil),   // 2: rainstorm.StopTaskRequest
 	(*StopTaskResponse)(nil),  // 3: rainstorm.StopTaskResponse
-	(*TaskAddress)(nil),       // 4: rainstorm.TaskAddress
+	(*GetTasksRequest)(nil),   // 4: rainstorm.GetTasksRequest
+	(*WorkerTaskInfo)(nil),    // 5: rainstorm.WorkerTaskInfo
+	(*GetTasksResponse)(nil),  // 6: rainstorm.GetTasksResponse
+	(*TaskAddress)(nil),       // 7: rainstorm.TaskAddress
 }
 var file_proto_worker_proto_depIdxs = []int32{
-	4, // 0: rainstorm.StartTaskRequest.next_stage_tasks:type_name -> rainstorm.TaskAddress
-	4, // 1: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
-	0, // 2: rainstorm.WorkerService.StartTask:input_type -> rainstorm.StartTaskRequest
-	2, // 3: rainstorm.WorkerService.StopTask:input_type -> rainstorm.StopTaskRequest
-	1, // 4: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
-	3, // 5: rainstorm.WorkerService.StopTask:output_type -> rainstorm.StopTaskResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7, // 0: rainstorm.StartTaskRequest.next_stage_tasks:type_name -> rainstorm.TaskAddress
+	7, // 1: rainstorm.StartTaskResponse.task:type_name -> rainstorm.TaskAddress
+	5, // 2: rainstorm.GetTasksResponse.tasks:type_name -> rainstorm.WorkerTaskInfo
+	0, // 3: rainstorm.WorkerService.StartTask:input_type -> rainstorm.StartTaskRequest
+	2, // 4: rainstorm.WorkerService.StopTask:input_type -> rainstorm.StopTaskRequest
+	4, // 5: rainstorm.WorkerService.GetTasks:input_type -> rainstorm.GetTasksRequest
+	1, // 6: rainstorm.WorkerService.StartTask:output_type -> rainstorm.StartTaskResponse
+	3, // 7: rainstorm.WorkerService.StopTask:output_type -> rainstorm.StopTaskResponse
+	6, // 8: rainstorm.WorkerService.GetTasks:output_type -> rainstorm.GetTasksResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_proto_worker_proto_init() }
@@ -344,7 +525,7 @@ func file_proto_worker_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_worker_proto_rawDesc), len(file_proto_worker_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

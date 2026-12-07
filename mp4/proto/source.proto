@@ -8,6 +8,7 @@ import "proto/common.proto";
 
 service SourceService {
     rpc Produce(ProduceRequest) returns (ProduceResponse);
+    rpc UpdateStage1Tasks(UpdateStage1TasksRequest) returns (UpdateStage1TasksResponse);
 }
 
 message ProduceRequest {
@@ -17,5 +18,14 @@ message ProduceRequest {
 }
 
 message ProduceResponse {
+    bool accepted = 1;
+}
+
+message UpdateStage1TasksRequest {
+    string run_id = 1;
+    repeated TaskAddress stage1_tasks = 2;
+}
+
+message UpdateStage1TasksResponse {
     bool accepted = 1;
 }

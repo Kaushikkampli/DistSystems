@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TaskService_ConsumeTuple_FullMethodName = "/rainstorm.TaskService/ConsumeTuple"
+	TaskService_ConsumeTuple_FullMethodName         = "/rainstorm.TaskService/ConsumeTuple"
+	TaskService_UpdateNextStageTasks_FullMethodName = "/rainstorm.TaskService/UpdateNextStageTasks"
 )
 
 // TaskServiceClient is the client API for TaskService service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type TaskServiceClient interface {
 	ConsumeTuple(ctx context.Context, in *ConsumeTupleRequest, opts ...grpc.CallOption) (*ConsumeTupleResponse, error)
+	UpdateNextStageTasks(ctx context.Context, in *UpdateNextStageTasksRequest, opts ...grpc.CallOption) (*UpdateNextStageTasksResponse, error)
 }
 
 type taskServiceClient struct {
@@ -47,11 +49,22 @@ func (c *taskServiceClient) ConsumeTuple(ctx context.Context, in *ConsumeTupleRe
 	return out, nil
 }
 
+func (c *taskServiceClient) UpdateNextStageTasks(ctx context.Context, in *UpdateNextStageTasksRequest, opts ...grpc.CallOption) (*UpdateNextStageTasksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateNextStageTasksResponse)
+	err := c.cc.Invoke(ctx, TaskService_UpdateNextStageTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TaskServiceServer is the server API for TaskService service.
 // All implementations must embed UnimplementedTaskServiceServer
 // for forward compatibility.
 type TaskServiceServer interface {
 	ConsumeTuple(context.Context, *ConsumeTupleRequest) (*ConsumeTupleResponse, error)
+	UpdateNextStageTasks(context.Context, *UpdateNextStageTasksRequest) (*UpdateNextStageTasksResponse, error)
 	mustEmbedUnimplementedTaskServiceServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedTaskServiceServer struct{}
 
 func (UnimplementedTaskServiceServer) ConsumeTuple(context.Context, *ConsumeTupleRequest) (*ConsumeTupleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ConsumeTuple not implemented")
+}
+func (UnimplementedTaskServiceServer) UpdateNextStageTasks(context.Context, *UpdateNextStageTasksRequest) (*UpdateNextStageTasksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateNextStageTasks not implemented")
 }
 func (UnimplementedTaskServiceServer) mustEmbedUnimplementedTaskServiceServer() {}
 func (UnimplementedTaskServiceServer) testEmbeddedByValue()                     {}
@@ -104,6 +120,24 @@ func _TaskService_ConsumeTuple_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TaskService_UpdateNextStageTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateNextStageTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TaskServiceServer).UpdateNextStageTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TaskService_UpdateNextStageTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TaskServiceServer).UpdateNextStageTasks(ctx, req.(*UpdateNextStageTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TaskService_ServiceDesc is the grpc.ServiceDesc for TaskService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +148,10 @@ var TaskService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ConsumeTuple",
 			Handler:    _TaskService_ConsumeTuple_Handler,
+		},
+		{
+			MethodName: "UpdateNextStageTasks",
+			Handler:    _TaskService_UpdateNextStageTasks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

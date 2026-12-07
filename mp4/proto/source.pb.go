@@ -125,6 +125,102 @@ func (x *ProduceResponse) GetAccepted() bool {
 	return false
 }
 
+type UpdateStage1TasksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	Stage1Tasks   []*TaskAddress         `protobuf:"bytes,2,rep,name=stage1_tasks,json=stage1Tasks,proto3" json:"stage1_tasks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateStage1TasksRequest) Reset() {
+	*x = UpdateStage1TasksRequest{}
+	mi := &file_proto_source_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStage1TasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStage1TasksRequest) ProtoMessage() {}
+
+func (x *UpdateStage1TasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_source_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStage1TasksRequest.ProtoReflect.Descriptor instead.
+func (*UpdateStage1TasksRequest) Descriptor() ([]byte, []int) {
+	return file_proto_source_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UpdateStage1TasksRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *UpdateStage1TasksRequest) GetStage1Tasks() []*TaskAddress {
+	if x != nil {
+		return x.Stage1Tasks
+	}
+	return nil
+}
+
+type UpdateStage1TasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accepted      bool                   `protobuf:"varint,1,opt,name=accepted,proto3" json:"accepted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateStage1TasksResponse) Reset() {
+	*x = UpdateStage1TasksResponse{}
+	mi := &file_proto_source_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateStage1TasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateStage1TasksResponse) ProtoMessage() {}
+
+func (x *UpdateStage1TasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_source_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateStage1TasksResponse.ProtoReflect.Descriptor instead.
+func (*UpdateStage1TasksResponse) Descriptor() ([]byte, []int) {
+	return file_proto_source_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *UpdateStage1TasksResponse) GetAccepted() bool {
+	if x != nil {
+		return x.Accepted
+	}
+	return false
+}
+
 var File_proto_source_proto protoreflect.FileDescriptor
 
 const file_proto_source_proto_rawDesc = "" +
@@ -136,9 +232,15 @@ const file_proto_source_proto_rawDesc = "" +
 	"input_file\x18\x02 \x01(\tR\tinputFile\x129\n" +
 	"\fstage1_tasks\x18\x03 \x03(\v2\x16.rainstorm.TaskAddressR\vstage1Tasks\"-\n" +
 	"\x0fProduceResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted2Q\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted\"l\n" +
+	"\x18UpdateStage1TasksRequest\x12\x15\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x129\n" +
+	"\fstage1_tasks\x18\x02 \x03(\v2\x16.rainstorm.TaskAddressR\vstage1Tasks\"7\n" +
+	"\x19UpdateStage1TasksResponse\x12\x1a\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted2\xb1\x01\n" +
 	"\rSourceService\x12@\n" +
-	"\aProduce\x12\x19.rainstorm.ProduceRequest\x1a\x1a.rainstorm.ProduceResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
+	"\aProduce\x12\x19.rainstorm.ProduceRequest\x1a\x1a.rainstorm.ProduceResponse\x12^\n" +
+	"\x11UpdateStage1Tasks\x12#.rainstorm.UpdateStage1TasksRequest\x1a$.rainstorm.UpdateStage1TasksResponseB\x17Z\x15rainstorm/proto;protob\x06proto3"
 
 var (
 	file_proto_source_proto_rawDescOnce sync.Once
@@ -152,21 +254,26 @@ func file_proto_source_proto_rawDescGZIP() []byte {
 	return file_proto_source_proto_rawDescData
 }
 
-var file_proto_source_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proto_source_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_proto_source_proto_goTypes = []any{
-	(*ProduceRequest)(nil),  // 0: rainstorm.ProduceRequest
-	(*ProduceResponse)(nil), // 1: rainstorm.ProduceResponse
-	(*TaskAddress)(nil),     // 2: rainstorm.TaskAddress
+	(*ProduceRequest)(nil),            // 0: rainstorm.ProduceRequest
+	(*ProduceResponse)(nil),           // 1: rainstorm.ProduceResponse
+	(*UpdateStage1TasksRequest)(nil),  // 2: rainstorm.UpdateStage1TasksRequest
+	(*UpdateStage1TasksResponse)(nil), // 3: rainstorm.UpdateStage1TasksResponse
+	(*TaskAddress)(nil),               // 4: rainstorm.TaskAddress
 }
 var file_proto_source_proto_depIdxs = []int32{
-	2, // 0: rainstorm.ProduceRequest.stage1_tasks:type_name -> rainstorm.TaskAddress
-	0, // 1: rainstorm.SourceService.Produce:input_type -> rainstorm.ProduceRequest
-	1, // 2: rainstorm.SourceService.Produce:output_type -> rainstorm.ProduceResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: rainstorm.ProduceRequest.stage1_tasks:type_name -> rainstorm.TaskAddress
+	4, // 1: rainstorm.UpdateStage1TasksRequest.stage1_tasks:type_name -> rainstorm.TaskAddress
+	0, // 2: rainstorm.SourceService.Produce:input_type -> rainstorm.ProduceRequest
+	2, // 3: rainstorm.SourceService.UpdateStage1Tasks:input_type -> rainstorm.UpdateStage1TasksRequest
+	1, // 4: rainstorm.SourceService.Produce:output_type -> rainstorm.ProduceResponse
+	3, // 5: rainstorm.SourceService.UpdateStage1Tasks:output_type -> rainstorm.UpdateStage1TasksResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_proto_source_proto_init() }
@@ -181,7 +288,7 @@ func file_proto_source_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_source_proto_rawDesc), len(file_proto_source_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

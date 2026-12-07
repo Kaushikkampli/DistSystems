@@ -1,7 +1,7 @@
 I am the source!
 Source server listening on port 9001
-2026/12/05 17:45:21 Received Produce request: run_id:"510d4940-569f-4f19-ac23-bb705206f135" input_file:"input.txt" stage1_tasks:{task_id:"5a59a479-9c67-4a43-b8cb-2d819049f453" ip:"localhost" port:64608} stage1_tasks:{task_id:"fb224ac2-3296-44bc-8a6a-6d52aa195cb1" ip:"localhost" port:64609}
-2026/12/05 17:45:21 Produced tuple: {MsgID:9567ae0843161e82bea6754bbc944c0da4e0a7ad2088d74ce360b4a68c10129b Key:1 Value:hello}
-2026/12/05 17:45:21 Produced tuple: {MsgID:adfb21a7b2d4a9126b310dda270167114ad9740cde855a0c3623fb55d40b78cb Key:2 Value:world}
-2026/12/05 17:45:21 Produced tuple: {MsgID:5aa6bf998a1d6fe226c09292d8c27d45f9b4042b9f94b1bf8fb3f8dc85730aea Key:3 Value:helloworld}
-2026/12/05 17:45:21 Produced tuple: {MsgID:d6aa2d943faf3262595b36e19827722b6d38275678f5161d0815b5c9d9a737b7 Key:4 Value:hello bye}
+2026/12/06 17:25:51 Received Produce request: run_id:"adb22fee-a41c-4c75-9b10-aedf7515ffc1" input_file:"input.txt" stage1_tasks:{task_id:"4a7becc4-edb6-47f1-ae3a-a8fa6af1c38b" ip:"localhost" port:57570} stage1_tasks:{task_id:"9fffe16b-d4d1-464c-8441-6ed7ebf21e29" ip:"localhost" port:57571}
+2026/12/06 17:25:51 Produced tuple: {MsgID:ee7516f29623b770e2c19d7fb90898408e814a21704f7f2846de265e761da8e5 Key:1 Value:hello}
+2026/12/06 17:25:51 Produced tuple: {MsgID:3039132c80c359a76bd7ca16270c81944801b7dc5f0f40d532e9742b7b38dfa2 Key:2 Value:world}
+2026/12/06 17:25:51 Produced tuple: {MsgID:b1a91316ce74ba00706111416cf927b3887f124b9c24cea690cee7cc5b13543e Key:3 Value:helloworld}
+2026/12/06 17:25:51 Produced tuple: {MsgID:3a6008140e5c5d9a23234b1df6dcb48727f15134e643ef8c40efca081b0dfd67 Key:4 Value:hello bye}

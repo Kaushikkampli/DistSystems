@@ -35,11 +35,15 @@ type Task struct {
 	Stdout           io.Reader
 	NextStageTasks   []*pb.TaskAddress
 	NextStageClients []pb.TaskServiceClient
+	NextStageConns   []*grpc.ClientConn
+	NextMu           sync.RWMutex
 	OutputFile       string
 	WriteMu          sync.Mutex
 	EventLogger      *store.EventLogger
+	OutputSyncer     *store.DKVSLogSyncer
 	PendingMu        sync.Mutex
 	PendingInputs    map[string]types.Tuple
+	ProcessedIDs     map[string]struct{}
 }
 
 type TaskService struct {
@@ -85,23 +89,41 @@ func runTaskServer() error {
 		return fmt.Errorf("starting operator: %w", err)
 	}
 
-	nextStageClients := make([]pb.TaskServiceClient, len(nextStageTasks))
-
-	for i, addr := range nextStageTasks {
-		conn, err := grpc.NewClient(
-			fmt.Sprintf("%s:%d", addr.Ip, addr.Port),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-		if err != nil {
-			log.Fatalf("failed to connect to next stage task: %v", err)
-		}
-
-		nextStageClients[i] = pb.NewTaskServiceClient(conn)
+	nextStageClients, nextStageConns, err := dialTaskClients(nextStageTasks)
+	if err != nil {
+		log.Fatalf("failed to connect to next stage task: %v", err)
 	}
 
 	taskLogger, err := store.NewEventLogger(fmt.Sprintf("task_logs/task_%s_%d.log", taskID, stageID))
 	if err != nil {
 		return err
+	}
+	defer taskLogger.Close()
+	dkvsAddr, err := helper.GetDKVSAddr()
+	if err != nil {
+		return fmt.Errorf("resolving DKVS address: %w", err)
+	}
+	var outputSyncer *store.DKVSLogSyncer
+	if dkvsAddr != "" {
+		dkvsStore := store.NewDKVSStore(dkvsAddr)
+		taskLogger.EnableDKVS(
+			dkvsStore,
+			fmt.Sprintf("task_log_%s_%d", taskID, stageID),
+			0,
+			0,
+		)
+		if outputFile != "" {
+			outputSyncer = store.NewDKVSLogSyncer(
+				dkvsStore,
+				fmt.Sprintf("%s_task_%s", outputFile, taskID),
+				0,
+				0,
+			)
+			if _, err := outputSyncer.LoadChunks(context.Background()); err != nil {
+				return fmt.Errorf("loading existing output chunks: %w", err)
+			}
+			defer outputSyncer.Close()
+		}
 	}
 
 	// Construct the task.
@@ -114,9 +136,18 @@ func runTaskServer() error {
 		Stdout:           outpipe,
 		NextStageTasks:   nextStageTasks,
 		NextStageClients: nextStageClients,
+		NextStageConns:   nextStageConns,
 		OutputFile:       outputFile,
 		EventLogger:      taskLogger,
+		OutputSyncer:     outputSyncer,
 		PendingInputs:    make(map[string]types.Tuple),
+		ProcessedIDs:     make(map[string]struct{}),
+	}
+
+	go task.readOperatorOutput()
+
+	if err := task.replayLog(); err != nil {
+		return fmt.Errorf("replaying task log: %w", err)
 	}
 
 	// Start the task's RPC server on the supplied port.
@@ -124,8 +155,6 @@ func runTaskServer() error {
 		return fmt.Errorf("starting task RPC server: %w", err)
 	}
 	log.Printf("3. gRPC server started on port %d", port)
-
-	go task.readOperatorOutput()
 
 	sigChan := make(chan os.Signal, 1)
 
@@ -172,12 +201,6 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 		return nil, fmt.Errorf("event logger is unavailable for task %s", s.task.TaskID)
 	}
 
-	payload, err := json.Marshal(req.Tuple)
-	if err != nil {
-		log.Printf("failed to marshal tuple: %v", err)
-		return nil, err
-	}
-
 	input := types.Tuple{
 		MsgID: req.Tuple.MsgID,
 		Key:   req.Tuple.Key,
@@ -185,7 +208,9 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	}
 
 	s.task.PendingMu.Lock()
-	if _, exists := s.task.PendingInputs[input.MsgID]; exists {
+	_, isPending := s.task.PendingInputs[input.MsgID]
+	_, isProcessed := s.task.ProcessedIDs[input.MsgID]
+	if isPending || isProcessed {
 		s.task.PendingMu.Unlock()
 		return &pb.ConsumeTupleResponse{Accepted: true}, nil
 	}
@@ -201,11 +226,7 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	s.task.PendingInputs[input.MsgID] = input
 	s.task.PendingMu.Unlock()
 
-	s.task.WriteMu.Lock()
-	defer s.task.WriteMu.Unlock()
-
-	_, err = s.task.Stdin.Write(append(payload, '\n'))
-	if err != nil {
+	if err := s.task.writeToStdin(input); err != nil {
 		s.task.PendingMu.Lock()
 		delete(s.task.PendingInputs, input.MsgID)
 		s.task.PendingMu.Unlock()
@@ -216,6 +237,89 @@ func (s *TaskService) ConsumeTuple(ctx context.Context, req *pb.ConsumeTupleRequ
 	return &pb.ConsumeTupleResponse{
 		Accepted: true,
 	}, nil
+}
+
+func (t *Task) writeToStdin(input types.Tuple) error {
+	payload, err := json.Marshal(types.OperatorTuple{
+		MsgID: input.MsgID,
+		Key:   input.Key,
+		Value: input.Value,
+	})
+	if err != nil {
+		return err
+	}
+	t.WriteMu.Lock()
+	defer t.WriteMu.Unlock()
+	_, err = t.Stdin.Write(append(payload, '\n'))
+	return err
+}
+
+func (t *Task) replayLog() error {
+	entries, err := t.EventLogger.ReadEvents()
+	if err != nil {
+		return err
+	}
+	if len(entries) == 0 {
+		return nil
+	}
+
+	pending := make(map[string]types.Tuple)
+	processed := make(map[string]struct{})
+	unacked := make(map[string]types.Tuple)
+	acked := make(map[string]struct{})
+
+	for _, entry := range entries {
+		switch entry.EventType {
+		case types.EventTypeReceived:
+			if entry.Tuple != nil {
+				if _, done := processed[entry.MsgID]; !done {
+					pending[entry.MsgID] = *entry.Tuple
+				}
+			}
+		case types.EventTypeProcessed:
+			processed[entry.MsgID] = struct{}{}
+			delete(pending, entry.MsgID)
+			for _, out := range entry.Outputs {
+				if _, done := acked[out.MsgID]; out.MsgID != "" && !done {
+					unacked[out.MsgID] = out
+				}
+			}
+		case types.EventTypeSent:
+			if entry.Tuple != nil {
+				if _, done := acked[entry.MsgID]; !done {
+					unacked[entry.MsgID] = *entry.Tuple
+				}
+			}
+		case types.EventTypeAcked:
+			acked[entry.MsgID] = struct{}{}
+			delete(unacked, entry.MsgID)
+		}
+	}
+
+	t.PendingMu.Lock()
+	t.ProcessedIDs = processed
+	t.PendingInputs = pending
+	t.PendingMu.Unlock()
+
+	for _, out := range unacked {
+		t.emitOutput(&pb.Tuple{
+			MsgID: out.MsgID,
+			Key:   out.Key,
+			Value: out.Value,
+		})
+	}
+	for msgID, in := range pending {
+		if err := t.writeToStdin(in); err != nil {
+			t.PendingMu.Lock()
+			delete(t.PendingInputs, msgID)
+			t.PendingMu.Unlock()
+			return fmt.Errorf("replaying pending input %s: %w", msgID, err)
+		}
+	}
+
+	log.Printf("Replayed %d log entries for task %s (processed=%d, pending=%d, unacked=%d)",
+		len(entries), t.TaskID, len(processed), len(pending), len(unacked))
+	return nil
 }
 
 func (t *Task) readOperatorOutput() {
@@ -280,6 +384,10 @@ func (t *Task) processOperatorResult(result types.OperatorResult) error {
 	}
 
 	t.PendingMu.Lock()
+	if t.ProcessedIDs == nil {
+		t.ProcessedIDs = make(map[string]struct{})
+	}
+	t.ProcessedIDs[result.InputMsgID] = struct{}{}
 	delete(t.PendingInputs, result.InputMsgID)
 	t.PendingMu.Unlock()
 
@@ -293,11 +401,67 @@ func (t *Task) processOperatorResult(result types.OperatorResult) error {
 	return nil
 }
 
+func dialTaskClients(tasks []*pb.TaskAddress) ([]pb.TaskServiceClient, []*grpc.ClientConn, error) {
+	clients := make([]pb.TaskServiceClient, len(tasks))
+	conns := make([]*grpc.ClientConn, len(tasks))
+	for i, addr := range tasks {
+		conn, err := grpc.NewClient(
+			fmt.Sprintf("%s:%d", addr.Ip, addr.Port),
+			grpc.WithTransportCredentials(insecure.NewCredentials()),
+		)
+		if err != nil {
+			for j := 0; j < i; j++ {
+				_ = conns[j].Close()
+			}
+			return nil, nil, fmt.Errorf("dialing task %s (%s:%d): %w", addr.TaskId, addr.Ip, addr.Port, err)
+		}
+		conns[i] = conn
+		clients[i] = pb.NewTaskServiceClient(conn)
+	}
+	return clients, conns, nil
+}
+
+func (s *TaskService) UpdateNextStageTasks(ctx context.Context, req *pb.UpdateNextStageTasksRequest) (*pb.UpdateNextStageTasksResponse, error) {
+	if req == nil {
+		return nil, fmt.Errorf("missing request")
+	}
+	clients, conns, err := dialTaskClients(req.NextStageTasks)
+	if err != nil {
+		return nil, err
+	}
+
+	s.task.NextMu.Lock()
+	oldConns := s.task.NextStageConns
+	s.task.NextStageTasks = req.NextStageTasks
+	s.task.NextStageClients = clients
+	s.task.NextStageConns = conns
+	s.task.NextMu.Unlock()
+
+	for _, c := range oldConns {
+		if c != nil {
+			_ = c.Close()
+		}
+	}
+	log.Printf("Updated next stage tasks for task %s (%d targets)", s.task.TaskID, len(clients))
+	return &pb.UpdateNextStageTasksResponse{Accepted: true}, nil
+}
+
 func (t *Task) emitOutput(tuple *pb.Tuple) {
-	if len(t.NextStageClients) == 0 {
+	t.NextMu.RLock()
+	hasNext := len(t.NextStageClients) > 0
+	t.NextMu.RUnlock()
+	if !hasNext {
 		log.Printf("Final stage output for task %s: %+v", t.TaskID, tuple)
 		if err := t.writeFinalOutput(tuple); err != nil {
 			log.Printf("Failed to write output for task %s: %v", t.TaskID, err)
+			return
+		}
+		if err := t.EventLogger.LogEvent(types.LogEntry{
+			MsgID:     tuple.MsgID,
+			EventType: types.EventTypeAcked,
+			Timestamp: time.Now().Unix(),
+		}); err != nil {
+			log.Printf("Failed to log final ack for task %s: %v", t.TaskID, err)
 		}
 		return
 	}
@@ -308,23 +472,21 @@ func (t *Task) emitOutput(tuple *pb.Tuple) {
 
 // forwardTuple routes an output tuple to the next stage's tasks via hash partitioning on tuple.Key.
 func (t *Task) forwardTuple(tuple *pb.Tuple) error {
-	if len(t.NextStageClients) == 0 {
+	t.NextMu.RLock()
+	clients := t.NextStageClients
+	tasks := t.NextStageTasks
+	t.NextMu.RUnlock()
+
+	if len(clients) == 0 {
 		return nil
 	}
 
-	idx := helper.PartitionIndex(tuple.Key, len(t.NextStageClients))
-	if idx >= len(t.NextStageTasks) {
-		return fmt.Errorf("next stage task index %d out of range (%d)", idx, len(t.NextStageTasks))
+	idx := helper.PartitionIndex(tuple.Key, len(clients))
+	if idx >= len(tasks) {
+		return fmt.Errorf("next stage task index %d out of range (%d)", idx, len(tasks))
 	}
 
-	_, err := t.NextStageClients[idx].ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
-		RunId:   t.RunID,
-		StageId: t.StageID + 1,
-		TaskId:  t.NextStageTasks[idx].TaskId,
-		Tuple:   tuple,
-	})
-
-	t.EventLogger.LogEvent(types.LogEntry{
+	if err := t.EventLogger.LogEvent(types.LogEntry{
 		MsgID:     tuple.MsgID,
 		EventType: types.EventTypeSent,
 		Tuple: &types.Tuple{
@@ -333,9 +495,28 @@ func (t *Task) forwardTuple(tuple *pb.Tuple) error {
 			Value: tuple.Value,
 		},
 		Timestamp: time.Now().Unix(),
-	})
+	}); err != nil {
+		return fmt.Errorf("logging sent tuple %s: %w", tuple.MsgID, err)
+	}
 
-	return err
+	resp, err := clients[idx].ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
+		RunId:   t.RunID,
+		StageId: t.StageID + 1,
+		TaskId:  tasks[idx].TaskId,
+		Tuple:   tuple,
+	})
+	if err != nil {
+		return err
+	}
+	if !resp.GetAccepted() {
+		return fmt.Errorf("downstream task %s rejected tuple %s", tasks[idx].TaskId, tuple.MsgID)
+	}
+
+	return t.EventLogger.LogEvent(types.LogEntry{
+		MsgID:     tuple.MsgID,
+		EventType: types.EventTypeAcked,
+		Timestamp: time.Now().Unix(),
+	})
 }
 
 func (t *Task) writeFinalOutput(tuple *pb.Tuple) error {
@@ -349,6 +530,13 @@ func (t *Task) writeFinalOutput(tuple *pb.Tuple) error {
 	}
 	defer f.Close()
 
-	_, err = fmt.Fprintln(f, tuple.Value)
-	return err
+	if _, err = fmt.Fprintln(f, tuple.Value); err != nil {
+		return err
+	}
+	if t.OutputSyncer != nil {
+		if err := t.OutputSyncer.AppendLine(context.Background(), []byte(tuple.Value)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -13,6 +13,7 @@ build:
 	go build -o bin/rainstorm ./cmd/client
 	go build -o bin/grep ./cmd/grep
 	go build -o bin/replace ./cmd/replace
+	go build -o bin/final_stage_output ./cmd/final_stage_output
 
 test:
 	go test -count=1 ./...

@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SourceService_Produce_FullMethodName = "/rainstorm.SourceService/Produce"
+	SourceService_Produce_FullMethodName           = "/rainstorm.SourceService/Produce"
+	SourceService_UpdateStage1Tasks_FullMethodName = "/rainstorm.SourceService/UpdateStage1Tasks"
 )
 
 // SourceServiceClient is the client API for SourceService service.
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SourceServiceClient interface {
 	Produce(ctx context.Context, in *ProduceRequest, opts ...grpc.CallOption) (*ProduceResponse, error)
+	UpdateStage1Tasks(ctx context.Context, in *UpdateStage1TasksRequest, opts ...grpc.CallOption) (*UpdateStage1TasksResponse, error)
 }
 
 type sourceServiceClient struct {
@@ -47,11 +49,22 @@ func (c *sourceServiceClient) Produce(ctx context.Context, in *ProduceRequest, o
 	return out, nil
 }
 
+func (c *sourceServiceClient) UpdateStage1Tasks(ctx context.Context, in *UpdateStage1TasksRequest, opts ...grpc.CallOption) (*UpdateStage1TasksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateStage1TasksResponse)
+	err := c.cc.Invoke(ctx, SourceService_UpdateStage1Tasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SourceServiceServer is the server API for SourceService service.
 // All implementations must embed UnimplementedSourceServiceServer
 // for forward compatibility.
 type SourceServiceServer interface {
 	Produce(context.Context, *ProduceRequest) (*ProduceResponse, error)
+	UpdateStage1Tasks(context.Context, *UpdateStage1TasksRequest) (*UpdateStage1TasksResponse, error)
 	mustEmbedUnimplementedSourceServiceServer()
 }
 
@@ -64,6 +77,9 @@ type UnimplementedSourceServiceServer struct{}
 
 func (UnimplementedSourceServiceServer) Produce(context.Context, *ProduceRequest) (*ProduceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Produce not implemented")
+}
+func (UnimplementedSourceServiceServer) UpdateStage1Tasks(context.Context, *UpdateStage1TasksRequest) (*UpdateStage1TasksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateStage1Tasks not implemented")
 }
 func (UnimplementedSourceServiceServer) mustEmbedUnimplementedSourceServiceServer() {}
 func (UnimplementedSourceServiceServer) testEmbeddedByValue()                       {}
@@ -104,6 +120,24 @@ func _SourceService_Produce_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SourceService_UpdateStage1Tasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateStage1TasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SourceServiceServer).UpdateStage1Tasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SourceService_UpdateStage1Tasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SourceServiceServer).UpdateStage1Tasks(ctx, req.(*UpdateStage1TasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SourceService_ServiceDesc is the grpc.ServiceDesc for SourceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -114,6 +148,10 @@ var SourceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Produce",
 			Handler:    _SourceService_Produce_Handler,
+		},
+		{
+			MethodName: "UpdateStage1Tasks",
+			Handler:    _SourceService_UpdateStage1Tasks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

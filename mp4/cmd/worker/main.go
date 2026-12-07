@@ -85,12 +85,22 @@ func runWorkerServer() {
 func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.StartTaskResponse, error) {
 	log.Printf("Received StartTaskRequest: %+v\n", req)
 
-	taskID := uuid.New().String()
+	taskID := req.GetTaskId()
+	if taskID == "" {
+		taskID = uuid.New().String()
+	}
 
 	taskKey := types.TaskKey{
 		RunID:   req.RunId,
 		StageID: req.StageId,
 		TaskID:  taskID,
+	}
+
+	w.TasksMu.Lock()
+	_, exists := w.Tasks[taskKey]
+	w.TasksMu.Unlock()
+	if exists {
+		return nil, fmt.Errorf("task %s already running for run %s stage %d", taskID, req.RunId, req.StageId)
 	}
 
 	listener, err := net.Listen("tcp", ":0")
@@ -150,6 +160,7 @@ func (w *Worker) StartTask(ctx context.Context, req *pb.StartTaskRequest) (*pb.S
 			TaskId: taskKey.TaskID,
 		},
 		TaskId: taskKey.TaskID,
+		Pid:    int32(cmd.Process.Pid),
 	}, nil
 }
 
@@ -194,6 +205,26 @@ func (w *Worker) StopTask(ctx context.Context, req *pb.StopTaskRequest) (*pb.Sto
 
 	log.Printf("Stopped task: %+v\n", taskKey)
 	return &pb.StopTaskResponse{Accepted: true}, nil
+}
+
+func (w *Worker) GetTasks(ctx context.Context, req *pb.GetTasksRequest) (*pb.GetTasksResponse, error) {
+	w.TasksMu.Lock()
+	defer w.TasksMu.Unlock()
+
+	tasks := make([]*pb.WorkerTaskInfo, 0, len(w.Tasks))
+	for key, task := range w.Tasks {
+		var pid int32
+		if task != nil && task.Cmd != nil && task.Cmd.Process != nil {
+			pid = int32(task.Cmd.Process.Pid)
+		}
+		tasks = append(tasks, &pb.WorkerTaskInfo{
+			RunId:   key.RunID,
+			StageId: key.StageID,
+			TaskId:  key.TaskID,
+			Pid:     pid,
+		})
+	}
+	return &pb.GetTasksResponse{Tasks: tasks}, nil
 }
 
 func startOperator(executable string, args []string) (*exec.Cmd, io.Writer, io.Reader, error) {

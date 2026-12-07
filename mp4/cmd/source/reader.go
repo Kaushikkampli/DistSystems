@@ -11,7 +11,7 @@ import (
 	"strconv"
 )
 
-func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.TaskServiceClient) {
+func produceTuples(inputFile string, runID string, run *sourceRun) {
 
 	file, err := os.OpenFile(inputFile, os.O_RDONLY, 0644)
 	if err != nil {
@@ -25,19 +25,13 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 	scanner := bufio.NewScanner(file)
 	lineNumber := 0
 
-	numTasks := len(taskClients)
-	if numTasks == 0 {
-		log.Printf("no stage 1 tasks configured for run %s", req.RunId)
-		return
-	}
-
 	for scanner.Scan() {
 		line := scanner.Text()
 		lineNumber++
 
 		// Create a tuple with the line content and line number
 		tuple := types.Tuple{
-			MsgID: helper.GenerateSHA256Hash(req.RunId + strconv.Itoa(lineNumber)),
+			MsgID: helper.GenerateSHA256Hash(runID + strconv.Itoa(lineNumber)),
 			Key:   strconv.Itoa(lineNumber),
 			Value: line,
 		}
@@ -45,14 +39,23 @@ func produceTuples(inputFile string, req *pb.ProduceRequest, taskClients []pb.Ta
 		// Send the tuple to the downstream worker / task
 		log.Printf("Produced tuple: %+v\n", tuple)
 
+		run.mu.RLock()
+		numTasks := len(run.clients)
+		if numTasks == 0 {
+			run.mu.RUnlock()
+			log.Printf("no stage 1 tasks configured for run %s", runID)
+			return
+		}
 		key := tuple.Key
 		idx := helper.PartitionIndex(key, numTasks)
-		client := taskClients[idx]
+		client := run.clients[idx]
+		taskID := run.tasks[idx].TaskId
+		run.mu.RUnlock()
 
 		_, err = client.ConsumeTuple(context.Background(), &pb.ConsumeTupleRequest{
-			RunId:   req.RunId,
+			RunId:   runID,
 			StageId: int32(1),
-			TaskId:  req.Stage1Tasks[idx].TaskId,
+			TaskId:  taskID,
 			Tuple: &pb.Tuple{
 				MsgID: tuple.MsgID,
 				Key:   key,

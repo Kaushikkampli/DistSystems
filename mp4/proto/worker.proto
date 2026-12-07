@@ -9,6 +9,7 @@ import "proto/common.proto";
 service WorkerService {
     rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
     rpc StopTask(StopTaskRequest) returns (StopTaskResponse);
+    rpc GetTasks(GetTasksRequest) returns (GetTasksResponse);
 }
 
 message StartTaskRequest {
@@ -18,12 +19,14 @@ message StartTaskRequest {
     repeated string args = 4;
     repeated TaskAddress next_stage_tasks = 5;
     string output_file = 6;
+    string task_id = 7;
 }
 
 message StartTaskResponse {
     bool accepted = 1;
     string task_id = 2;
     TaskAddress task = 3;
+    int32 pid = 4;
 }
 
 
@@ -35,4 +38,18 @@ message StopTaskRequest {
 
 message StopTaskResponse {
     bool accepted = 1;
+}
+
+message GetTasksRequest {
+}
+
+message WorkerTaskInfo {
+    string run_id = 1;
+    int32 stage_id = 2;
+    string task_id = 3;
+    int32 pid = 4;
+}
+
+message GetTasksResponse {
+    repeated WorkerTaskInfo tasks = 1;
 }

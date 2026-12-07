@@ -1,14 +1,12 @@
 leader_host: fa26-cs425-8801.cs.illinois.edu
 leader_port: 9000
-source_host: fa26-cs425-8801.cs.illinois.edu
+source_host: fa26-cs425-8802.cs.illinois.edu
 source_port: 9001
 worker_port: 9002
+dkvs_host: localhost
+dkvs_port: 8080
 
 nodes:
-  - hostname: fa26-cs425-8801.cs.illinois.edu
-    logfile: machine.1.log
-  - hostname: fa26-cs425-8802.cs.illinois.edu
-    logfile: machine.2.log
   - hostname: fa26-cs425-8803.cs.illinois.edu
     logfile: machine.3.log
   - hostname: fa26-cs425-8804.cs.illinois.edu
