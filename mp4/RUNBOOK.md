@@ -94,25 +94,58 @@ CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 2 ./bin/grep hello ./bin/replace 
 
 ---
 
-## 4. Verify Execution & DKVS Task Logs
+## 4. Verify Execution, Failure Recovery & Demo Commands
 
-1. **Check task logs locally on the worker VMs** (switch to `workers` window with `Ctrl-b` then `0`, or inspect `task_logs/`):
+1. **List active streaming tasks (from `8801` SSH shell):**
    ```bash
-   ls -la task_logs/
-   cat task_logs/task_*.log
+   CONFIG_FILE=base_config.yaml ./bin/list_tasks
+   ```
+   Note a worker task's `VM` (e.g. `fa26-cs425-8803.cs.illinois.edu`), `PID`, and `task=` ID.
+
+2. **Test `kill_task` + automatic failure recovery & `TaskID` retention:**
+   ```bash
+   CONFIG_FILE=base_config.yaml ./bin/kill_task <VM-id> <PID>
+   sleep 2
+   CONFIG_FILE=base_config.yaml ./bin/list_tasks
+   ```
+   Verify the killed task was restarted with the **same `task=` ID** and a **new `PID`** (and check Leader pane `0` for `Detected failed task ...` / `Restarted task ...`).
+
+3. **Test `dump_log` (reconstruct task log from DKVS):**
+   Works for either the old killed PID or the new PID:
+   ```bash
+   CONFIG_FILE=base_config.yaml ./bin/dump_log <VM-id> <PID> /tmp/dumped.log
+   cat /tmp/dumped.log
    ```
 
-2. **Check replicated logs in MP3 DKVS:**
-   Detach (`Ctrl-b` `d`) and attach to MP3:
+4. **Test `final_stage_output` (reconstitute final output from DKVS):**
    ```bash
-   tmux attach -t mp3-cluster-2
+   CONFIG_FILE=base_config.yaml ./bin/final_stage_output output.txt /tmp/final_from_dkvs.txt
+   cat /tmp/final_from_dkvs.txt
    ```
-   At the `>` prompt on any node:
-   ```text
-   liststore
-   get task_log_<taskID>_<stageID>_chunk_0 /tmp/check_log.jsonl
+
+5. **Test `terminate_run` (clean shutdown + final DKVS flush):**
+   ```bash
+   CONFIG_FILE=base_config.yaml ./bin/terminate_run
+   CONFIG_FILE=base_config.yaml ./bin/list_tasks
    ```
-   Then verify `/tmp/check_log.jsonl` on that VM (`cat /tmp/check_log.jsonl`) contains `RECEIVED`, `PROCESSED`, `SENT`, and `ACKED` entries.
+   Verify `terminate_run` prints the stopped task count and `list_tasks` reports `No active streaming tasks.`.
+
+6. **Check local logs & MP3 DKVS store directly:**
+   - Local task logs on worker VMs (`task_logs/`):
+     ```bash
+     ls -la task_logs/
+     cat task_logs/task_*.log
+     ```
+   - MP3 DKVS keys (`tmux attach -t mp3-cluster-2`):
+     ```bash
+     tmux attach -t mp3-cluster-2
+     ```
+     At the `>` prompt on any node:
+     ```text
+     liststore
+     get task_log_<taskID>_<stageID>_chunk_0 /tmp/check_log.jsonl
+     ```
+     Then verify `/tmp/check_log.jsonl` on that VM (`cat /tmp/check_log.jsonl`) contains `RECEIVED`, `PROCESSED`, `SENT`, and `ACKED` entries.
 
 ---
 
