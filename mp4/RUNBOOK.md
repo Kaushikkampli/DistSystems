@@ -97,10 +97,13 @@ CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 4 ./bin/grep the ./bin/replace "t
 
 # Demo Test 0-3 wrapper scripts (run on 8801 against MP4-data/):
 ./scripts/demo_test0.sh   # Identity @ 200 tuples/sec (dataset1.csv)
-./scripts/demo_test1.sh   # Filter + AggregateByKey @ 100 tuples/sec (dataset1.csv)
-./scripts/demo_test2.sh   # Filter + AggregateByKey @ 100 tuples/sec for kill_task test
 ./scripts/demo_test3.sh   # Filter + Fields (cols 0-2) with autoscale enabled (dataset2.csv)
 ```
+
+Test 1 and Test 2 have separate verification logs:
+
+- [Demo Test 1 Verification](DEMO_TEST1_VERIFICATION.md)
+- [Demo Test 2 Verification](DEMO_TEST2_VERIFICATION.md)
 
 ---
 
