@@ -89,11 +89,17 @@ From your local `mp4/` directory:
 From a separate SSH shell on `8801` (or any VM):
 ```bash
 cd ~/DistSystems/mp4
-# Quick 4-line test:
-CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 2 ./bin/grep hello ./bin/replace "hello,hi" input.txt output.txt
+# CLI syntax:
+# CONFIG_FILE=base_config.yaml ./bin/rainstorm <Nstages> <Ntasks_per_stage> <op1_exe> <op1_args> ... <opN_exe> <opN_args> <hydfs_src_file> <hydfs_dest_filename> <exactly_once> <autoscale_enabled> [<INPUT_RATE> [<LW> <HW>]]
 
 # Longer 100k-line test (gives time to run list_tasks / kill_task / dump_log mid-run):
-CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 4 ./bin/grep the ./bin/replace "the,THE" wiki_100k.txt wiki_out.txt
+CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 4 ./bin/grep the ./bin/replace "the,THE" wiki_100k.txt wiki_out.txt 1 0
+
+# Demo Test 0-3 wrapper scripts (run on 8801 against MP4-data/):
+./scripts/demo_test0.sh   # Identity @ 200 tuples/sec (dataset1.csv)
+./scripts/demo_test1.sh   # Filter + AggregateByKey @ 100 tuples/sec (dataset1.csv)
+./scripts/demo_test2.sh   # Filter + AggregateByKey @ 100 tuples/sec for kill_task test
+./scripts/demo_test3.sh   # Filter + Fields (cols 0-2) with autoscale enabled (dataset2.csv)
 ```
 
 ---
@@ -158,3 +164,16 @@ CONFIG_FILE=base_config.yaml ./bin/rainstorm 2 4 ./bin/grep the ./bin/replace "t
 - Detach from a session: `Ctrl-b` `d`
 - Stop RainStorm cluster session: `tmux kill-session -t mp4-cluster` (if stray processes remain on VMs, run `pkill -f './bin/(worker|source|leader)'`)
 - Stop MP3 cluster session: `tmux kill-session -t mp3-cluster-2`
+- Clear persisted MP3 DKVS logs/state across all 10 VMs:
+  ```bash
+  ./scripts/clear_mp3_runs.sh <username>
+  ```
+
+---
+
+## 6. Automated End-to-End Demo Verification (Tests 0–3)
+
+From your local `mp4/` directory (runs deploy, state cleanup, remote `make build`, MP3 + MP4 startup, Demo Tests 0–3 including `kill_task` recovery in Test 2, output/count/audit assertions, and cleanup):
+```bash
+./scripts/verify_demo_all.sh <username>
+```
